@@ -356,7 +356,7 @@ function renderPlayers(){const q=$('#pq').value.trim().toLowerCase();$('#plist')
 async function loadFilter(){try{const f=await rpc('dg_admin_get_filter');$('#fAny').value=(f.any||[]).join('\n');$('#fWord').value=(f.word||[]).join('\n')}catch(e){}}
 async function checkNames(){try{const bad=await rpc('dg_admin_bad_names');$('#fBad').innerHTML=(bad||[]).map(r=>`<div class="q"><div><b>${esc(r.username)}</b></div><button class="mini" data-act="aClrId" data-id="${esc(r.id)}">Clear name</button></div>`).join('')||'<p class="note">None. Every current username passes.</p>'}catch(e){$('#fBad').innerHTML='<p class="note">Could not check names right now.</p>'}}
 let adminLoaded=false;
-function renderAdmin(){if(!adminLoaded){adminLoaded=true;loadPlayers();loadFilter();checkNames();loadCodes();loadSync()}renderPlayers();renderInv();$('#annAdmin').hidden=!S.owner;$('#dropAdmin').hidden=!S.owner;renderAnn()}
+function renderAdmin(){if(!adminLoaded){adminLoaded=true;loadPlayers();loadFilter();checkNames();loadCodes();loadSync()}renderPlayers();renderInv();$('#annAdmin').hidden=!S.owner;$('#dropAdmin').hidden=!S.owner;$('#jsAdmin').hidden=!S.owner;renderAnn()}
 /* owner only: see and edit the picked player's cards */
 let INV={id:null};
 async function loadInv(){if(!S.owner||!SEL){INV={id:null};renderInv();return}const id=SEL.id;
@@ -372,7 +372,7 @@ async function invEdit(n,holo,remove,okText){const id=INV.id;if(!id)return;
   try{await rpc('dg_owner_card',{p_user:id,p_name:n,p_holo:holo,p_remove:remove});$('#invMsg').textContent=okText;await loadInv();loadPlayers();if(id===ME.id)refresh().catch(()=>{})}catch(e){$('#invMsg').textContent=errText(e)}}
 /* card list sync with AREDL: runs every hour on the server; this shows the last result */
 const syncLines=v=>{const out=[],pl=v.placed||[],mv=v.moves||[];
-  if(pl.length)out.push('Placed: '+pl.map(([n,p])=>`${n} at #${p}`).join(', '));
+  if(pl.length)out.push('Placed: '+pl.slice(0,8).map(([n,p])=>`${n} at #${p}`).join(', ')+(pl.length>8?` and ${pl.length-8} more`:''));
   else if(v.added&&v.added.length)out.push('Added: '+v.added.join(', '));
   if(mv.length)out.push('Moved: '+mv.slice(0,8).map(([n,a,b])=>`${n} #${a} → #${b} (${b<a?'up':'down'} ${Math.abs(a-b)})`).join(', ')+(mv.length>8?` and ${mv.length-8} more`:''));
   if(v.removed&&v.removed.length)out.push('Left the list: '+v.removed.join(', '));
@@ -422,6 +422,8 @@ const ADMIN={
   invAdd(){const n=$('#invCard').value.trim(),h=$('#invHoloNew').checked;if(!n)return $('#invMsg').textContent='Type a card name first.';
     if(INV.cards[n]&&(INV.cards[n]===2||!h))return $('#invMsg').textContent=`${INV.u} already has ${n}.`;
     invEdit(n,h,false,`Gave ${n}${h?' (holo)':''} to ${INV.u}.`).then(()=>{$('#invCard').value=''})},
+  jsSend(b){arm(b,'jumpscare',async()=>{b.disabled=true;try{const id=await rpc('dg_owner_jumpscare');jsSeen=id;ls('dg-js-seen',String(id));$('#jsOut').textContent='Sent! Everyone who\'s playing right now gets it within a few seconds.'}catch(e){$('#jsOut').textContent=errText(e)}b.disabled=false})},
+  jsTry(){jumpscare()},
   dropSend(b){const n=parseInt($('#dropN').value,10),m=$('#dropMsg').value.trim(),o=$('#dropOut');if(!(n>=1&&n<=50)){o.textContent='Pick 1 to 50 packs.';return}
     arm(b,'drop'+n,async()=>{b.disabled=true;try{const k=await rpc('dg_owner_drop',{p_packs:n,p_msg:m});o.textContent=`Gave ${n} pack${n>1?'s':''} to ${k} players. They'll see a pop-up next time they play.`;$('#dropMsg').value='';refresh().catch(()=>{});loadPlayers()}catch(e){o.textContent=errText(e)}b.disabled=false})},
   async annSend(b){const t=$('#annTitle').value.trim(),body=$('#annBody').value.trim(),m=$('#annMsg');if(!t){m.textContent='Give it a title first.';return}
@@ -431,7 +433,7 @@ const ADMIN={
 
 /* ---------- clicks ---------- */
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
-  if(a==='open')openPack(false);else if(a==='again')openPack(lastNd,lastTg);else if(a==='expCsv')exportDo('csv');else if(a==='expJson')exportDo('json');else if(a==='expCopy')exportDo('copy');else if(a==='spin')spinWheel();else if(a==='gpNext')gpNew();else if(a==='openTg')openPack(false,true);else if(a==='tgClaim')act('dg_claim_tg',{},()=>toast('+1 Thanksgiving pack!'));else if(a==='openNd')openPack(true);else if(a==='flip')flip(b);else if(a==='revall')$$('#rgrid .fc').forEach(flip);else if(a==='close')$('#rev').hidden=true;
+  if(a==='open')openPack(false);else if(a==='again')openPack(lastNd,lastTg);else if(a==='jsClose'){$('#jumpscare').hidden=true}else if(a==='expCsv')exportDo('csv');else if(a==='expJson')exportDo('json');else if(a==='expCopy')exportDo('copy');else if(a==='spin')spinWheel();else if(a==='gpNext')gpNew();else if(a==='openTg')openPack(false,true);else if(a==='tgClaim')act('dg_claim_tg',{},()=>toast('+1 Thanksgiving pack!'));else if(a==='openNd')openPack(true);else if(a==='flip')flip(b);else if(a==='revall')$$('#rgrid .fc').forEach(flip);else if(a==='close')$('#rev').hidden=true;
   else if(a==='login')act('dg_claim_login',{},rw=>toast(rw>=15?`+${rw} packs · Full week! 10-pack bonus included`:`+${rw} pack${rw>1?'s':''} · Day ${S.last===dayMinus1(S.day)?S.streak+1:1} streak`));
   else if(a==='quest')act('dg_claim_quest',{i:+b.dataset.i},rw=>toast(`+${rw} pack${rw>1?'s':''} · Quest done`));
   else if(a==='ms')act('dg_claim_ms',{p_id:b.dataset.id},rw=>toast(`+${rw} packs · Milestone`)).then(loadMS);
@@ -463,6 +465,19 @@ $('#fq').addEventListener('input',e=>{COL.q=e.target.value;COL.lim=120;renderCol
 $('#fr').addEventListener('change',e=>{COL.r=e.target.value;COL.lim=120;renderCol()});
 $('#fl').addEventListener('change',e=>{COL.l=e.target.value;COL.lim=120;renderCol()});
 $('#fs').addEventListener('change',e=>{COL.s=e.target.value;COL.lim=120;renderCol()});
+
+/* ---------- jumpscare (owner-only button; every player online sees it within a few seconds) ---------- */
+let jsSeen=null,jsAt=0;
+function jsSound(){if(!sndOn())return;try{const A=new (window.AudioContext||window.webkitAudioContext)(),t=A.currentTime,out=A.createGain();out.gain.setValueAtTime(0.0001,t);out.gain.exponentialRampToValueAtTime(0.55,t+0.03);out.gain.exponentialRampToValueAtTime(0.0001,t+1.4);
+  const ws=A.createWaveShaper(),c=new Float32Array(2048);for(let i=0;i<2048;i++){const x=i/1024-1;c[i]=Math.tanh(x*6)}ws.curve=c;ws.connect(out);out.connect(A.destination);
+  [[880,240,'sawtooth'],[1320,330,'square'],[620,180,'sawtooth']].forEach(([a,b,ty])=>{const o=A.createOscillator();o.type=ty;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+1.3);const l=A.createOscillator(),lg=A.createGain();l.frequency.value=38;lg.gain.value=90;l.connect(lg);lg.connect(o.frequency);o.connect(ws);o.start(t);l.start(t);o.stop(t+1.4);l.stop(t+1.4)});
+  const n=A.createBufferSource(),buf=A.createBuffer(1,A.sampleRate*1.4,A.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*0.6;n.buffer=buf;n.connect(ws);n.start(t);setTimeout(()=>A.close(),1800)}catch(e){}}
+function jumpscare(){const j=$('#jumpscare');if(!j||!j.hidden)return;j.hidden=false;j.classList.remove('go');void j.offsetWidth;j.classList.add('go');jsSound();clearTimeout(jsAt);jsAt=setTimeout(()=>{j.hidden=true},2600)}
+async function checkJumpscare(){if(!S||document.hidden)return;try{const {data,error}=await SB.from('settings').select('value').eq('key','jumpscare').limit(1);if(error)return;const v=data&&data[0]&&data[0].value;if(!v)return;
+  const seen=+ls('dg-js-seen')||0;if(jsSeen===null){jsSeen=seen;if(!seen){ls('dg-js-seen',String(v.id));jsSeen=v.id;return}}
+  if(v.id>jsSeen){jsSeen=v.id;ls('dg-js-seen',String(v.id));if(Date.now()-v.t<45000)jumpscare()}}catch(e){}}
+setInterval(checkJumpscare,4000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkJumpscare()});
 
 /* ---------- clans ---------- */
 let CL=null,MYC=null,clAt=0;
