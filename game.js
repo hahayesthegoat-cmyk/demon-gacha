@@ -39,7 +39,7 @@ const uniq=()=>LIST.reduce((a,c)=>a+(S.cards[c.n]?1:0),0),HOLOPK=()=>HOLO_ON&&LI
 
 /* ---------- state from the server ---------- */
 let defsAt=0;
-function applyState(st){const paidBefore=S&&S.invites?S.invites.filter(f=>f.paid).length:null,tinBefore=S?S.tin:null;ME=st.me;S={packs:ME.packs,shards:ME.shards,opened:ME.opened,streak:ME.streak,last:ME.last_login,day:st.today,daily:{run:ME.daily_run,hl:ME.daily_hl},quests:ME.quests||[],ms:ME.ms||{},got:ME.got||{},best:{run:ME.best_run||0,hl:ME.best_hl||0},att:ME.attempts||0,name:ME.username,cards:st.cards||{},when:st.when||{},log:st.log||[],pulls:ME.pulls||{},nd:ME.nd_packs||0,tg:ME.tg_packs||0,tgDay:ME.tg_day||null,auto:!!ME.auto_open,invite:ME.invite_code||'',invites:st.invites||[],invitedBy:st.invited_by||null,tin:+st.trades_in||0,owner:!!ME.is_owner,admin:!!(ME.is_owner||ME.is_admin),needs:!!ME.needs_name};
+function applyState(st){const paidBefore=S&&S.invites?S.invites.filter(f=>f.paid).length:null,tinBefore=S?S.tin:null;ME=st.me;S={packs:ME.packs,shards:ME.shards,opened:ME.opened,streak:ME.streak,last:ME.last_login,day:st.today,daily:{run:ME.daily_run,hl:ME.daily_hl},quests:ME.quests||[],ms:ME.ms||{},got:ME.got||{},best:{run:ME.best_run||0,hl:ME.best_hl||0},att:ME.attempts||0,name:ME.username,cards:st.cards||{},when:st.when||{},log:st.log||[],pulls:ME.pulls||{},nd:ME.nd_packs||0,tg:ME.tg_packs||0,tgDay:ME.tg_day||null,spinDay:ME.spin_day||null,gpDay:ME.gp_day||null,gpGot:ME.gp_got||0,auto:!!ME.auto_open,invite:ME.invite_code||'',invites:st.invites||[],invitedBy:st.invited_by||null,tin:+st.trades_in||0,owner:!!ME.is_owner,admin:!!(ME.is_owner||ME.is_admin),needs:!!ME.needs_name};
   nextAt=st.next_pack_ms==null?null:Date.now()+Number(st.next_pack_ms);
   if(LIST.length&&(Date.now()-defsAt>30*60*1000||Object.keys(S.cards).some(n=>!BY[n]))){defsAt=Date.now();loadDefs().then(()=>{if(S)render()}).catch(()=>{})}
   if(tinBefore!=null&&S.tin>tinBefore){toast('New trade offer! Open the Trades tab to answer it.');if(cur==='trades')loadTrades()}
@@ -115,7 +115,7 @@ function renderHome(){renderTg();$('#hp').textContent=S.packs;$('#openBtn').disa
 let MS=[];
 async function loadMS(){try{MS=await rpc('dg_my_milestones')||[]}catch(e){MS=[]}if(cur==='earn')renderMS()}
 function renderMS(){$('#ms').innerHTML=MS.map(m=>`<div class="q"><div><b>${esc(m.t)}</b>${m.g?`<div class="bar sm"><i style="width:${Math.min(1,m.p/m.g)*100}%"></i></div><small>${Math.min(m.p,m.g)} / ${m.g} · ${m.rw} packs</small>`:`<br><small>${m.rw} packs</small>`}</div>${m.claimed?'<span class="done">Claimed</span>':`<button class="btn lime" data-act="ms" data-id="${esc(m.id)}"${m.ok?'':' disabled'}>Claim</button>`}</div>`).join('')}
-function renderEarn(){$('#today').textContent=`Today: ${S.daily.run} / ${RUN_CAP} packs from Practice Run · ${S.daily.hl} / ${HL_CAP} from Harder or Easier · ${S.quests.filter(q=>q.c).length} / ${S.quests.length} quests claimed`;
+function renderEarn(){renderWheel();renderGP();$('#today').textContent=`Today: ${S.daily.run} / ${RUN_CAP} packs from Practice Run · ${S.daily.hl} / ${HL_CAP} from Harder or Easier · ${S.quests.filter(q=>q.c).length} / ${S.quests.length} quests claimed · ${gpToday()} / ${GP_CAP} from Guess the Position`;
   $('#runInfo').textContent=`Best run ${Number(S.best.run).toFixed(1)}s · ${S.att} attempts total`;renderHL();
   $('#shop').innerHTML=`<p>Duplicates from normal packs turn into shards: Commons give 5, Mythics 150, holos double. <b>No-Dupe packs</b> only give cards you don't have yet, and each new card also gives half those shards.</p><p style="font:40px/1 'Lilita One'">${S.shards} <small style="font:16px Rubik;color:var(--mute)">shards</small></p><div class="row"><button class="btn lime" data-act="buy"${S.shards<SHOP?' disabled':''}>Buy 1 pack · ${SHOP}</button><button class="btn lime nd" data-act="buyNd"${S.shards<300?' disabled':''}>Buy 1 No-Dupe pack · 300</button>${S.auto?'':`<button class="btn lime" data-act="buyAuto"${S.shards<1000?' disabled':''}>Unlock auto-open · 1,000</button>`}<a class="btn ghost" href="#collection" style="text-decoration:none;display:inline-flex;align-items:center">Craft a card</a></div>`;
   renderMS()}
@@ -124,7 +124,7 @@ function renderCol(){const u=uniq(),N=LIST.length;$('#colHead').textContent=`${u
   const q=COL.q.toLowerCase(),f=HMS.concat(LIST).filter(c=>{const o=S.cards[c.n]||0;return(COL.r==='all'||c.r==+COL.r)&&(COL.l==='all'||(c.hm?COL.l==='sbe':SEC(c.p)[0]===COL.l))&&(!q||c.n.toLowerCase().includes(q))&&(COL.s==='all'||(COL.s==='own'&&o)||(COL.s==='miss'&&!o)||(COL.s==='holo'&&o===2))});
   $('#grid').innerHTML=f.slice(0,COL.lim).map(c=>{const o=S.cards[c.n]||0,cost=RAR[c.r].cr;return `<div class="cell">${card(c,o===2,!o)}${o?(S.when[c.n]?`<small class="note" style="margin:0">Got ${ft(S.when[c.n])}</small>`:'')+`<button class="mini" data-act="sell" data-n="${esc(c.n)}">Sell</button>`:CUT(c)?'<small class="note" style="margin:0">Removed · can\'t be crafted</small>':`<button class="mini" data-act="craft" data-n="${esc(c.n)}"${S.shards<cost?' disabled':''}>Craft · ${cost} shards</button>`}</div>`}).join('')||'<p class="note">No demons match.</p>';
   $('#moreBtn').hidden=f.length<=COL.lim;
-  $('#hist').innerHTML=S.log.length?S.log.slice(0,30).map(e=>`<div class="q"><div><b>${ft(e.t)} · ${({craft:'Crafted',admin:'Admin',market:'Market',sold:'Sold',nodupe:'No-Dupe pack',holo:'Holo pack',tg:'Thanksgiving pack',trade:'Trade',gift:'Gift'})[e.src]||'Pack'}</b><br><small>${(e.c||[]).map(([n,h,tag])=>esc(n)+(h?' (holo)':'')+' · '+esc(tag)).join('<br>')}</small></div></div>`).join(''):'<p class="note">Packs you open show up here with the time.</p>'}
+  $('#hist').innerHTML=S.log.length?S.log.slice(0,30).map(e=>`<div class="q"><div><b>${ft(e.t)} · ${({craft:'Crafted',admin:'Admin',market:'Market',sold:'Sold',nodupe:'No-Dupe pack',holo:'Holo pack',tg:'Thanksgiving pack',wheel:'Prize wheel',trade:'Trade',gift:'Gift'})[e.src]||'Pack'}</b><br><small>${(e.c||[]).map(([n,h,tag])=>esc(n)+(h?' (holo)':'')+' · '+esc(tag)).join('<br>')}</small></div></div>`).join(''):'<p class="note">Packs you open show up here with the time.</p>'}
 
 /* leaderboard */
 let LB=null;
@@ -159,6 +159,42 @@ $('#banner').addEventListener('click',closeBanner);
 function flip(el){if(el.classList.contains('on'))return;el.classList.add('on');el.querySelector('.tag').style.visibility='visible'}
 
 /* ---------- Harder or Easier (graded on the server) ---------- */
+/* ---------- daily prize wheel: one free spin a day ---------- */
+const WHEEL=[['1 pack','#3da5ff'],['50 shards','#6b2a8a'],['2 packs','#2a9d5c'],['No-Dupe','#1fb6c9'],['3 packs','#e07a1f'],['150 shards','#8a3ab9'],['5 packs','#d6334a'],['JACKPOT 10','#ffc23d']];
+let wheelRot=0,wheelBusy=false;
+function wheelSVG(){const n=WHEEL.length,r=120,a=2*Math.PI/n;let g='';
+  WHEEL.forEach(([t,c],i)=>{const a0=i*a-Math.PI/2-a/2,a1=a0+a,x0=r*Math.cos(a0),y0=r*Math.sin(a0),x1=r*Math.cos(a1),y1=r*Math.sin(a1),m=(a0+a1)/2,deg=m*180/Math.PI;
+    g+=`<path d="M0 0L${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${c}" stroke="#12070b" stroke-width="2"/><text transform="rotate(${deg.toFixed(1)}) translate(${r*0.6} 0)${Math.cos(m)<-0.01?' rotate(180)':''}" text-anchor="middle" dominant-baseline="middle" font-family="Lilita One" font-size="${t.length>8?12:14}" fill="${i===7?'#3a2400':'#fff'}">${t}</text>`});
+  return `<svg viewBox="-130 -130 260 260" class="wheel" id="wheelDisc" style="transform:rotate(${wheelRot}deg)"><circle r="128" fill="#12070b"/>${g}<circle r="18" fill="#1e0c13" stroke="#ffc23d" stroke-width="3"/></svg>`}
+function renderWheel(){const b=$('#wheelBox');if(!b||!S)return;const done=S.spinDay===S.day;
+  if(!$('#wheelDisc'))b.innerHTML=`<div class="wheelwrap"><div class="wpin"></div>${wheelSVG()}</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn lime" data-act="spin" id="spinBtn"></button></div><p class="note" id="wheelMsg" style="text-align:center"></p>`;
+  $('#spinBtn').disabled=done||wheelBusy;$('#spinBtn').textContent=done?'Spun today ✓':'Spin the wheel';
+  if(!wheelBusy)$('#wheelMsg').textContent=done?'Come back tomorrow for another free spin.':'One free spin every day.'}
+async function spinWheel(){if(wheelBusy||S.spinDay===S.day)return;wheelBusy=true;renderWheel();let r;
+  try{r=await rpc('dg_spin')}catch(e){wheelBusy=false;toast(errText(e));renderWheel();return}
+  const n=WHEEL.length,seg=360/n,target=360-r.i*seg+(Math.random()-.5)*seg*.6;wheelRot+=5*360+((target-wheelRot%360)+360)%360;
+  const d=$('#wheelDisc');d.style.transition='transform 4.2s cubic-bezier(.17,.67,.2,1)';d.style.transform=`rotate(${wheelRot}deg)`;
+  setTimeout(async()=>{const t=r.k==='packs'?`+${r.n} pack${r.n>1?'s':''}`:r.k==='nd'?'+1 No-Dupe pack':`+${r.n} shards`;
+    $('#wheelMsg').textContent=r.k==='packs'&&r.n===10?`JACKPOT! ${t}!`:`You won ${t}!`;toast(r.k==='packs'&&r.n===10?`JACKPOT! ${t}`:`Prize wheel: ${t}`);
+    wheelBusy=false;try{await refresh()}catch(e){}renderWheel();$('#wheelMsg').textContent=r.k==='packs'&&r.n===10?`JACKPOT! ${t}!`:`You won ${t}! Come back tomorrow for another spin.`},4300)}
+
+/* ---------- Guess the Position: within 10 = 2 packs, within 50 = 1 pack, up to 6 a day ---------- */
+const GP_CAP=6,GP={name:null,n:0,res:null,lock:false};
+const gpToday=()=>S&&S.gpDay===S.day?S.gpGot:0;
+async function gpNew(){GP.lock=true;try{const r=await rpc('dg_gp_next');GP.name=r.name;GP.n=r.n;GP.res=null}catch(e){GP.name=null}GP.lock=false;if(cur==='earn')renderGP()}
+let gpKey='';
+function renderGP(){const b=$('#gpBox');if(!b||!S)return;if(!GP.name&&!GP.res){b.innerHTML='<p class="note">Loading a demon…</p>';gpKey='';return}const r=GP.res;
+  const key=(r?'r:'+r.name+r.pos:'q:'+GP.name)+GP.lock;if(key===gpKey&&$('#gpCount')){$('#gpCount').textContent=`${gpToday()} / ${GP_CAP} packs today`;return}gpKey=key;
+  b.innerHTML=r?`<div class="gpq"><b>${esc(r.name)}</b><span>is <strong>#${r.pos}</strong> on AREDL</span></div>
+      <p class="gpres ${r.won?'ok':'bad'}">${r.diff===0?'Exactly right!':`You were off by ${r.diff}.`} ${r.got?`+${r.got} pack${r.got>1?'s':''}`:r.won?'(daily packs used up)':'No packs this time.'}</p>
+      <div class="row" style="justify-content:center"><button class="btn lime" data-act="gpNext">Next demon</button></div>`
+    :`<div class="gpq"><b>${esc(GP.name)}</b><span>Where is it on the list? (1–${GP.n})</span></div>
+      <form class="row gpform" id="gpForm" autocomplete="off"><input id="gpIn" type="number" inputmode="numeric" min="1" max="${GP.n}" placeholder="Position" aria-label="Your guess"><button class="btn lime" type="submit"${GP.lock?' disabled':''}>Guess</button></form>`;
+  b.insertAdjacentHTML('beforeend',`<p class="note" id="gpCount" style="text-align:center">${gpToday()} / ${GP_CAP} packs today</p>`)}
+async function gpGuess(){const v=parseInt($('#gpIn').value,10);if(!v){toast('Type a position number');return}if(GP.lock)return;GP.lock=true;
+  try{const r=await rpc('dg_gp_guess',{p_pos:v});GP.res=r;GP.name=null;if(r.got)toast(`+${r.got} pack${r.got>1?'s':''} · Guess the Position`);await refresh()}catch(e){toast(errText(e))}GP.lock=false;renderGP()}
+document.addEventListener('submit',e=>{if(e.target&&e.target.id==='gpForm'){e.preventDefault();gpGuess()}});
+
 const HL={a:null,b:null,st:0,lock:true,res:null};
 async function hlNew(){try{const r=await rpc('dg_hl_next');HL.a=BY[r.a];HL.b=BY[r.b];HL.st=r.st||0;HL.lock=false;HL.res=null}catch(e){HL.lock=true}if(cur==='earn')renderHL()}
 function renderHL(){if(!HL.a){$('#hl').innerHTML='<p class="note">Loading a question…</p>';return}const r=HL.res,btn=(c,w)=>`<button data-act="hl" data-w="${w}" class="${r?(r.w===w?(r.ok?'ok':'bad'):''):''}"${HL.lock?' disabled':''}>${esc(c.n)}${r?`<small>#${w?r.pb:r.pa} on the list</small>`:''}</button>`;
@@ -299,7 +335,7 @@ function renderPlayers(){const q=$('#pq').value.trim().toLowerCase();$('#plist')
 async function loadFilter(){try{const f=await rpc('dg_admin_get_filter');$('#fAny').value=(f.any||[]).join('\n');$('#fWord').value=(f.word||[]).join('\n')}catch(e){}}
 async function checkNames(){try{const bad=await rpc('dg_admin_bad_names');$('#fBad').innerHTML=(bad||[]).map(r=>`<div class="q"><div><b>${esc(r.username)}</b></div><button class="mini" data-act="aClrId" data-id="${esc(r.id)}">Clear name</button></div>`).join('')||'<p class="note">None. Every current username passes.</p>'}catch(e){$('#fBad').innerHTML='<p class="note">Could not check names right now.</p>'}}
 let adminLoaded=false;
-function renderAdmin(){if(!adminLoaded){adminLoaded=true;loadPlayers();loadFilter();checkNames();loadCodes();loadSync()}renderPlayers();renderInv();$('#annAdmin').hidden=!S.owner;renderAnn()}
+function renderAdmin(){if(!adminLoaded){adminLoaded=true;loadPlayers();loadFilter();checkNames();loadCodes();loadSync()}renderPlayers();renderInv();$('#annAdmin').hidden=!S.owner;$('#dropAdmin').hidden=!S.owner;renderAnn()}
 /* owner only: see and edit the picked player's cards */
 let INV={id:null};
 async function loadInv(){if(!S.owner||!SEL){INV={id:null};renderInv();return}const id=SEL.id;
@@ -365,6 +401,8 @@ const ADMIN={
   invAdd(){const n=$('#invCard').value.trim(),h=$('#invHoloNew').checked;if(!n)return $('#invMsg').textContent='Type a card name first.';
     if(INV.cards[n]&&(INV.cards[n]===2||!h))return $('#invMsg').textContent=`${INV.u} already has ${n}.`;
     invEdit(n,h,false,`Gave ${n}${h?' (holo)':''} to ${INV.u}.`).then(()=>{$('#invCard').value=''})},
+  dropSend(b){const n=parseInt($('#dropN').value,10),m=$('#dropMsg').value.trim(),o=$('#dropOut');if(!(n>=1&&n<=50)){o.textContent='Pick 1 to 50 packs.';return}
+    arm(b,'drop'+n,async()=>{b.disabled=true;try{const k=await rpc('dg_owner_drop',{p_packs:n,p_msg:m});o.textContent=`Gave ${n} pack${n>1?'s':''} to ${k} players. They'll see a pop-up next time they play.`;$('#dropMsg').value='';refresh().catch(()=>{});loadPlayers()}catch(e){o.textContent=errText(e)}b.disabled=false})},
   async annSend(b){const t=$('#annTitle').value.trim(),body=$('#annBody').value.trim(),m=$('#annMsg');if(!t){m.textContent='Give it a title first.';return}
     b.disabled=true;try{const id=await rpc('dg_owner_announce',{p_title:t,p_body:body});ls('dg-notice-ann-'+id,'1');$('#annTitle').value='';$('#annBody').value='';m.textContent='Sent! Everyone sees it within a minute.';await loadAnn()}catch(e){m.textContent=errText(e)}b.disabled=false},
   annEnd(b){arm(b,'annend'+b.dataset.id,()=>rpc('dg_owner_end_announcement',{p_id:+b.dataset.id}).then(()=>{$('#annMsg').textContent='Announcement removed.';loadAnn()}).catch(e=>{$('#annMsg').textContent=errText(e)}))},
@@ -372,7 +410,7 @@ const ADMIN={
 
 /* ---------- clicks ---------- */
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
-  if(a==='open')openPack(false);else if(a==='again')openPack(lastNd,lastTg);else if(a==='openTg')openPack(false,true);else if(a==='tgClaim')act('dg_claim_tg',{},()=>toast('+1 Thanksgiving pack!'));else if(a==='openNd')openPack(true);else if(a==='flip')flip(b);else if(a==='revall')$$('#rgrid .fc').forEach(flip);else if(a==='close')$('#rev').hidden=true;
+  if(a==='open')openPack(false);else if(a==='again')openPack(lastNd,lastTg);else if(a==='spin')spinWheel();else if(a==='gpNext')gpNew();else if(a==='openTg')openPack(false,true);else if(a==='tgClaim')act('dg_claim_tg',{},()=>toast('+1 Thanksgiving pack!'));else if(a==='openNd')openPack(true);else if(a==='flip')flip(b);else if(a==='revall')$$('#rgrid .fc').forEach(flip);else if(a==='close')$('#rev').hidden=true;
   else if(a==='login')act('dg_claim_login',{},rw=>toast(rw>=15?`+${rw} packs · Full week! 10-pack bonus included`:`+${rw} pack${rw>1?'s':''} · Day ${S.last===dayMinus1(S.day)?S.streak+1:1} streak`));
   else if(a==='quest')act('dg_claim_quest',{i:+b.dataset.i},rw=>toast(`+${rw} pack${rw>1?'s':''} · Quest done`));
   else if(a==='ms')act('dg_claim_ms',{p_id:b.dataset.id},rw=>toast(`+${rw} packs · Milestone`)).then(loadMS);
@@ -407,7 +445,7 @@ $('#fs').addEventListener('change',e=>{COL.s=e.target.value;COL.lim=120;renderCo
 /* ---------- routing ---------- */
 const VIEWS=['home','earn','collection','market','trades','leaderboard','admin'];
 function route(){if(!S)return;let v=location.hash.slice(1);if(!VIEWS.includes(v)||(v==='admin'&&!S.admin))v='home';cur=v;$$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);$$('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
-  if(v!=='earn'&&G.on){G.on=false;G.msg='Run stopped'}if(v==='earn'){requestAnimationFrame(size);loadMS();if(!HL.a)hlNew()}
+  if(v!=='earn'&&G.on){G.on=false;G.msg='Run stopped'}if(v==='earn'){requestAnimationFrame(size);loadMS();if(!HL.a)hlNew();if(!GP.name&&!GP.res)gpNew()}
   if(v==='home')loadFeed();if(v==='market')loadMarket();if(v==='trades'){loadTrades();loadTradePlayers()}if(v==='leaderboard')loadLB();if(v==='admin'&&adminLoaded){loadPlayers();checkNames()}render();refresh().catch(()=>{})}
 addEventListener('hashchange',route);
 setInterval(()=>{if(!S)return;if(nextAt&&Date.now()>=nextAt){nextAt=null;refresh().catch(()=>{})}if(cur==='home'){renderHome();if(Date.now()-feedAt>30000)loadFeed()}},1000);

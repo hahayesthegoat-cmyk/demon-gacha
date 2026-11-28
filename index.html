@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<meta name="dg-version" content="d7af0d8ac9fc">
+<meta name="dg-version" content="464a0b56cbb7">
 <title>Demon Gacha</title>
 <style>
 @font-face{font-family:"Lilita One";src:url(fonts/lilita-one-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -242,6 +242,12 @@ tr.me td{background:#24380f}
 .btn.tg{background:linear-gradient(180deg,#ffb347,#e8740c);color:#2a0f02;box-shadow:0 6px 0 #7a3a06}
 .btn.tg:disabled{filter:saturate(.4);opacity:.7}
 .btn.tgopen{background:linear-gradient(180deg,#ff8a3d,#c2410c);box-shadow:0 6px 0 #6b2306}
+/* prize wheel + Guess the Position */
+.wheelwrap{position:relative;width:min(280px,100%);margin:8px auto 0}.wheel{width:100%;height:auto;display:block;filter:drop-shadow(0 8px 18px #0009)}
+.wpin{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border:14px solid transparent;border-top:26px solid #ffc23d;z-index:2;filter:drop-shadow(0 2px 3px #000a)}
+.gpq{text-align:center;margin:14px 0 10px}.gpq b{display:block;font:30px/1.1 'Lilita One',sans-serif;color:var(--ink);word-break:break-word}.gpq span{color:var(--mute)}.gpq strong{color:var(--lime);font-size:20px}
+.gpform{justify-content:center}.gpform input{width:140px;font-size:18px;text-align:center}
+.gpres{text-align:center;font-weight:700}.gpres.ok{color:var(--lime)}.gpres.bad{color:#ff8a8a}
 /* one-time notices */
 .notice{position:fixed;inset:0;z-index:85;display:grid;place-items:center;padding:20px;background:#000b}
 .notice[hidden]{display:none}
@@ -430,6 +436,10 @@ html{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-t
       <div class="panel"><h2>Harder or Easier</h2><p>Which demon sits higher on the list? Every 5 in a row is a pack, up to 5 a day.</p><div id="hl"></div></div>
       <div class="panel"><h2>Shard shop</h2><div id="shop"></div></div>
     </div>
+    <div class="grid2" style="margin-top:18px">
+      <div class="panel"><h2>Daily prize wheel</h2><p>One free spin a day: packs, shards, a No-Dupe pack, or the 10-pack jackpot.</p><div id="wheelBox"></div></div>
+      <div class="panel"><h2>Guess the Position</h2><p>Guess where the demon sits on AREDL. Within 10 = 2 packs, within 50 = 1 pack. Up to 6 packs a day.</p><div id="gpBox"></div></div>
+    </div>
     <div class="panel" style="margin-top:18px"><h2>Milestones</h2><div id="ms"></div></div>
   </div></div>
 </section>
@@ -530,6 +540,12 @@ html{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-t
       <div class="row" style="margin-top:10px"><button class="btn lime" data-act="annSend">Send to everyone</button></div>
       <p class="note" id="annMsg" aria-live="polite"></p>
       <div id="annList"></div></div>
+    <div class="panel" id="dropAdmin" hidden><h2>Give everyone packs</h2>
+      <p class="note">Only you can do this. Every player gets the packs right away and a pop-up saying they're a gift from you.</p>
+      <div class="row"><label for="dropN" style="margin:0">Packs each</label><input id="dropN" type="number" min="1" max="50" value="5" style="width:90px"></div>
+      <label for="dropMsg">Message (optional)</label><input id="dropMsg" maxlength="300" placeholder="e.g. Thanks for playing!" style="width:100%">
+      <div class="row" style="margin-top:10px"><button class="btn lime" data-act="dropSend">Give everyone packs</button></div>
+      <p class="note" id="dropOut" aria-live="polite"></p></div>
     <div class="panel" id="invBox" hidden><h2>Inventory</h2>
       <p class="note">Only you can see this. Every card the picked player owns; change holo, remove cards, or add any card.</p>
       <p id="invHead"></p>
@@ -612,8 +628,8 @@ html{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-t
 <div id="toasts" aria-live="polite"></div>
 
 
-<script src="config.js?v=d7af0d8ac9fc"></script>
-<script src="vendor/supabase.js?v=d7af0d8ac9fc"></script>
-<script src="game.js?v=d7af0d8ac9fc"></script>
+<script src="config.js?v=464a0b56cbb7"></script>
+<script src="vendor/supabase.js?v=464a0b56cbb7"></script>
+<script src="game.js?v=464a0b56cbb7"></script>
 </body>
 </html>
