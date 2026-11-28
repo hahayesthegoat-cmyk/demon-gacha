@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<meta name="dg-version" content="30de57f30256">
+<meta name="dg-version" content="e9b328cdc447">
 <title>Demon Gacha</title>
 <style>
 @font-face{font-family:"Lilita One";src:url(fonts/lilita-one-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -250,6 +250,15 @@ tr.me td{background:#24380f}
 .gpq{text-align:center;margin:14px 0 10px}.gpq b{display:block;font:30px/1.1 'Lilita One',sans-serif;color:var(--ink);word-break:break-word}.gpq span{color:var(--mute)}.gpq strong{color:var(--lime);font-size:20px}
 .gpform{justify-content:center}.gpform input{width:140px;font-size:18px;text-align:center}
 .gpres{text-align:center;font-weight:700}.gpres.ok{color:var(--lime)}.gpres.bad{color:#ff8a8a}
+/* clans */
+.ctag{color:#ffb35c;font-weight:700;font-size:.92em}
+.cltable tr.top1 td{background:linear-gradient(90deg,#3d2a05,#1e0c13);font-size:1.04em}.cltable tr.top1 td:first-child{font-size:20px}
+.cl-lead{display:block;color:var(--mute);font-size:12px}
+.clgoal{margin-top:10px;background:var(--panel2);border-radius:12px;padding:10px 12px}.clgoal .bar{margin:8px 0 6px}
+.clchat{height:300px;overflow-y:auto;background:var(--panel2);border-radius:12px;padding:8px 10px}
+.cm{position:relative;padding:6px 26px 6px 0;border-bottom:1px solid var(--line)}.cm:last-child{border-bottom:0}.cm b{color:var(--ink)}.cm.mine b{color:var(--lime)}
+.cm small{color:var(--mute);margin-left:6px;font-size:11px}.cm p{margin:2px 0 0;word-break:break-word}
+.cmx{position:absolute;right:0;top:4px;background:none;border:0;color:var(--mute);cursor:pointer;font-size:16px}.cmx:hover{color:var(--hot)}
 /* one-time notices */
 .notice{position:fixed;inset:0;z-index:85;display:grid;place-items:center;padding:20px;background:#000b}
 .notice[hidden]{display:none}
@@ -376,7 +385,7 @@ html{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-t
 
 <header><div class="top">
   <a class="brand" href="#home"><img src="face.png" alt="">Demon Gacha</a>
-  <nav><a href="#home">Home</a><a href="#earn">Earn packs</a><a href="#collection">Collection</a><a href="#market">Market</a><a href="#trades">Trades<span class="nbadge" id="tBadge" hidden></span></a><a href="#leaderboard">Leaderboard</a><a href="#admin" id="adminLink" hidden>Admin</a></nav>
+  <nav><a href="#home">Home</a><a href="#earn">Earn packs</a><a href="#collection">Collection</a><a href="#market">Market</a><a href="#trades">Trades<span class="nbadge" id="tBadge" hidden></span></a><a href="#clans">Clans</a><a href="#leaderboard">Leaderboard</a><a href="#admin" id="adminLink" hidden>Admin</a></nav>
   <div class="chip"><button class="mini cta" id="acct" data-act="acct" hidden>Create account</button><span><b id="cp">0</b> packs</span><span><b id="cs">0</b> shards</span></div>
 </div></header>
 
@@ -508,11 +517,34 @@ html{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-t
   </div></div>
 </section>
 
+<section id="v-clans" class="view" hidden>
+  <div class="band"><div class="wrap">
+    <h1>Clans</h1>
+    <p class="note" id="clNote">Loading clans…</p>
+    <div class="panel" id="clMine" hidden>
+      <div id="clHead"></div>
+      <div class="grid2" style="margin-top:14px">
+        <div><h3>Members</h3><div id="clMembers"></div>
+          <div id="clReqBox" hidden><h3 style="margin-top:16px">Join requests</h3><div id="clReqs"></div></div>
+          <div class="row" style="margin-top:14px"><button class="btn ghost sm" data-act="clLeave" id="clLeave">Leave clan</button><button class="btn ghost sm" data-act="clDisband" id="clDisband" hidden>Disband clan</button></div></div>
+        <div><h3>Clan chat</h3><div class="clchat" id="clChat"></div>
+          <form id="clChatForm" class="row" autocomplete="off" style="margin-top:8px;flex-wrap:nowrap"><input id="clChatIn" maxlength="300" placeholder="Message your clan" style="flex:1;min-width:0"><button class="btn lime sm" type="submit">Send</button></form></div>
+      </div>
+    </div>
+    <div class="panel" id="clCreate" hidden><h2>Make a clan</h2>
+      <p class="note">Costs 500 shards. Pick a name and a 2–5 letter tag that shows next to every member's name. Or ask to join one below; the leader has to accept you.</p>
+      <div class="row"><input id="clName" maxlength="24" placeholder="Clan name" style="flex:2;min-width:160px"><input id="clTag" maxlength="5" placeholder="TAG" style="flex:1;min-width:80px;text-transform:uppercase"><button class="btn lime" data-act="clMake">Make clan · 500</button></div>
+      <p class="note" id="clMsg" aria-live="polite"></p></div>
+    <h2 style="margin-top:22px">Clan leaderboard</h2>
+    <table class="stack cltable"><thead><tr><th class="n">#</th><th>Clan</th><th class="n">Members</th><th class="n">Points</th><th class="n">Demons</th><th class="n">Holos</th><th></th></tr></thead><tbody id="clTable"></tbody></table>
+  </div></div>
+</section>
+
 <section id="v-leaderboard" class="view" hidden>
   <div class="band"><div class="wrap">
     <h1>Leaderboard</h1>
-    <p class="note" id="lbNote">Ranked by different demons collected.</p>
-    <table class="stack"><thead><tr><th class="n">#</th><th>Player</th><th class="n">Demons</th><th class="n">Holos</th><th class="n">Packs opened</th><th class="n">Luck</th></tr></thead><tbody id="lb"></tbody></table>
+    <p class="note" id="lbNote">Ranked by card points.</p>
+    <table class="stack"><thead><tr><th class="n">#</th><th>Player</th><th class="n">Points</th><th class="n">Demons</th><th class="n">Holos</th><th class="n">Packs opened</th><th class="n">Luck</th></tr></thead><tbody id="lb"></tbody></table>
   </div></div>
 </section>
 </main>
@@ -634,8 +666,8 @@ html{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-t
 <div id="toasts" aria-live="polite"></div>
 
 
-<script src="config.js?v=30de57f30256"></script>
-<script src="vendor/supabase.js?v=30de57f30256"></script>
-<script src="game.js?v=30de57f30256"></script>
+<script src="config.js?v=e9b328cdc447"></script>
+<script src="vendor/supabase.js?v=e9b328cdc447"></script>
+<script src="game.js?v=e9b328cdc447"></script>
 </body>
 </html>

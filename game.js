@@ -10,6 +10,10 @@ const QD=QDEF;
 const TINT=['grayscale(1) brightness(1.15)','hue-rotate(220deg) saturate(1.2)','hue-rotate(275deg) saturate(1.1)','hue-rotate(42deg) saturate(1.4) brightness(1.15)','drop-shadow(0 0 8px #ff3355)','hue-rotate(175deg) saturate(1.3) drop-shadow(0 0 8px #3df2ff)','hue-rotate(300deg) saturate(1.6) drop-shadow(0 0 10px #ff4fd8)','sepia(1) saturate(4) hue-rotate(5deg) brightness(1.15) drop-shadow(0 0 10px #ffd76a)'];
 const EGG={'Silent clubstep':'(i hate this level)'};
 const OTAG='<span class="otag" title="Owner of Demon Gacha">Owner</span>';
+/* card points: Common 1, Rare 3, Epic 8, Legendary 20, Mythic 60, HM 40, APEX 250; holo doubles */
+const PTS=[1,3,8,20,60,40,250,250],cpts=(c,h)=>PTS[c.r]*(h?2:1);
+const CTAG=t=>t?`<span class="ctag" title="Clan">[${esc(t)}]</span> `:'';
+const fmt=n=>Number(n||0).toLocaleString('en-US');
 const ft=t=>new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 
 /* table labels on narrow windows */
@@ -35,6 +39,7 @@ async function loadDefs(){defsAt=Date.now();let all=[];for(let from=0;;from+=100
   LIST=[];HMS=[];BY={};TIER=[[],[],[],[],[],[],[],[]];
   for(const d of all){const c={n:d.name,p:d.pos||0,r:d.rarity,hm:d.hm,rate:d.rate};BY[c.n]=c;if(c.hm)HMS.push(c);else{LIST.push(c);TIER[c.r].push(c)}}
   LIST.sort((a,b)=>a.p-b.p);$$('#fr option[value="5"],#mr option[value="5"]').forEach(o=>o.hidden=o.disabled=!HMON());$('#allNames').innerHTML=HMS.concat(LIST).map(c=>`<option value="${esc(c.n)}">`).join('')}
+const myPts=()=>Object.entries(S.cards).reduce((a,[n,o])=>a+(BY[n]?cpts(BY[n],o===2):0),0);
 const uniq=()=>LIST.reduce((a,c)=>a+(S.cards[c.n]?1:0),0),HOLOPK=()=>HOLO_ON&&LIST.length>0&&LIST.every(c=>S.cards[c.n]),holos=()=>LIST.reduce((a,c)=>a+(S.cards[c.n]===2?1:0),0);
 
 /* ---------- state from the server ---------- */
@@ -75,7 +80,7 @@ function renderRecent(){const own=Object.keys(S.cards).filter(n=>BY[n]).sort((a,
 function renderTop(){const top=LIST.filter(c=>c.p>=1&&c.p<=7);
   setH($('#topBox'),`<h2>Featured: the hardest demons</h2><div class="hrow">${top.map(c=>{const o=S.cards[c.n]||0,k=FEED.top?FEED.top[c.n]:null;return `<div class="cell">${card(c,o===2,!o)}<small class="note" style="margin:0">${o?'<b style="color:var(--lime)">You have it</b>':'Not yet'}${k!=null?` · ${k} player${k==1?' has':'s have'} it`:''}</small></div>`}).join('')}</div>`)}
 function renderFeed(){const f=(FEED.feed||[]).filter(x=>BY[x.n]).slice(0,matchMedia('(max-width:600px)').matches?12:30);
-  setH($('#feedList'),f.map(x=>{const c=BY[x.n],R=RAR[c.r];return `<div class="fd"><i class="${c.r===6?'ap':c.r===7?'im':''}" style="--rc:${R.c}"></i><div><b>${esc(x.u)}</b>${x.o?OTAG:''} pulled <button class="fn" data-act="finsp" data-n="${esc(c.n)}" data-h="${x.h?1:0}" style="color:${R.c}">${c.hm?'':'#'+c.p+' '}${esc(c.n)}</button>${x.h?' <span class="hb">Holo</span>':''}<small>${c.r===5?'Honorable Mention':R.k} · ${ago(x.t)}</small></div></div>`}).join('')||'<p class="note">No Legendary-or-better pulls yet. Be the first!</p>')}
+  setH($('#feedList'),f.map(x=>{const c=BY[x.n],R=RAR[c.r];return `<div class="fd"><i class="${c.r===6?'ap':c.r===7?'im':''}" style="--rc:${R.c}"></i><div>${CTAG(x.ct)}<b>${esc(x.u)}</b>${x.o?OTAG:''} pulled <button class="fn" data-act="finsp" data-n="${esc(c.n)}" data-h="${x.h?1:0}" style="color:${R.c}">${c.hm?'':'#'+c.p+' '}${esc(c.n)}</button>${x.h?' <span class="hb">Holo</span>':''}<small>${c.r===5?'Honorable Mention':R.k} · ${ago(x.t)}</small></div></div>`}).join('')||'<p class="note">No Legendary-or-better pulls yet. Be the first!</p>')}
 /* invites: your code, and how far each friend you invited has got */
 const copyText=t=>(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(()=>{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();if(!ok)throw new Error('copy')});
 const inviteText=()=>`Play Demon Gacha with me! When you make your account, type my invite code ${S.invite} and you get 5 free packs.`;
@@ -120,7 +125,7 @@ function renderEarn(){renderWheel();renderGP();$('#today').textContent=`Today: $
   $('#shop').innerHTML=`<p>Duplicates from normal packs turn into shards: Commons give 5, Mythics 150, holos double. <b>No-Dupe packs</b> only give cards you don't have yet, and each new card also gives half those shards.</p><p style="font:40px/1 'Lilita One'">${S.shards} <small style="font:16px Rubik;color:var(--mute)">shards</small></p><div class="row"><button class="btn lime" data-act="buy"${S.shards<SHOP?' disabled':''}>Buy 1 pack · ${SHOP}</button><button class="btn lime nd" data-act="buyNd"${S.shards<300?' disabled':''}>Buy 1 No-Dupe pack · 300</button>${S.auto?'':`<button class="btn lime" data-act="buyAuto"${S.shards<1000?' disabled':''}>Unlock auto-open · 1,000</button>`}<a class="btn ghost" href="#collection" style="text-decoration:none;display:inline-flex;align-items:center">Craft a card</a></div>`;
   renderMS()}
 const COL={q:'',r:'all',s:'all',l:'all',lim:120};
-function renderCol(){const u=uniq(),N=LIST.length;$('#colHead').textContent=`${u} of ${N} demons · ${(()=>{const sp=HMS.filter(c=>c.r>=5&&(!CUT(c)||S.cards[c.n]));return sp.length?`${sp.filter(c=>S.cards[c.n]).length} of ${sp.length} special cards · `:''})()}${holos()} holo · ${S.shards} shards to craft with`;$('#colBar').style.width=u/N*100+'%';
+function renderCol(){const u=uniq(),N=LIST.length;$('#colHead').textContent=`${u} of ${N} demons · ${(()=>{const sp=HMS.filter(c=>c.r>=5&&(!CUT(c)||S.cards[c.n]));return sp.length?`${sp.filter(c=>S.cards[c.n]).length} of ${sp.length} special cards · `:''})()}${holos()} holo · ${fmt(myPts())} points · ${S.shards} shards to craft with`;$('#colBar').style.width=u/N*100+'%';
   const q=COL.q.toLowerCase(),f=HMS.concat(LIST).filter(c=>{const o=S.cards[c.n]||0;return(COL.r==='all'||c.r==+COL.r)&&(COL.l==='all'||(c.hm?COL.l==='sbe':SEC(c.p)[0]===COL.l))&&(!q||c.n.toLowerCase().includes(q))&&(COL.s==='all'||(COL.s==='own'&&o)||(COL.s==='miss'&&!o)||(COL.s==='holo'&&o===2)||(COL.s==='nh'&&o===1&&!GONE(c)))});
   $('#grid').innerHTML=f.slice(0,COL.lim).map(c=>{const o=S.cards[c.n]||0,cost=RAR[c.r].cr;return `<div class="cell">${card(c,o===2,!o)}${o?(S.when[c.n]?`<small class="note" style="margin:0">Got ${ft(S.when[c.n])}</small>`:'')+(o===1&&!GONE(c)?`<div class="cbtns"><button class="mini" data-act="sell" data-n="${esc(c.n)}">Sell</button><button class="mini hmk" data-act="mkholo" data-n="${esc(c.n)}"${S.shards<cost*2?' disabled':''} title="Turn this card holo for ${cost*2} shards">Holo · ${cost*2>=10000?cost*2/1000+'k':cost*2}</button></div>`:`<button class="mini" data-act="sell" data-n="${esc(c.n)}">Sell</button>`):CUT(c)?'<small class="note" style="margin:0">Removed · can\'t be crafted</small>':`<button class="mini" data-act="craft" data-n="${esc(c.n)}"${S.shards<cost?' disabled':''}>Craft · ${cost} shards</button>`}</div>`}).join('')||'<p class="note">No demons match.</p>';
   $('#moreBtn').hidden=f.length<=COL.lim;
@@ -128,12 +133,12 @@ function renderCol(){const u=uniq(),N=LIST.length;$('#colHead').textContent=`${u
 
 /* leaderboard */
 let LB=null;
-async function loadLB(){const {data,error}=await SB.from('profiles').select('id,username,unique_count,holo_count,opened,is_owner,pulls').order('unique_count',{ascending:false}).limit(50);if(error){$('#lbNote').textContent='The leaderboard is unavailable right now.';return}LB=data;renderLB()}
+async function loadLB(){try{LB=await rpc('dg_leaderboard')||[]}catch(e){$('#lbNote').textContent='The leaderboard is unavailable right now.';return}renderLB()}
 function renderLB(){const tb=$('#lb');if(!LB){tb.innerHTML='';$('#lbNote').textContent='Loading the leaderboard…';return}
-  tb.innerHTML=LB.map((r,i)=>`<tr class="${r.id===ME.id?'me':''}"><td class="n">${i+1}</td><td>${esc(r.username)}${r.id===ME.id?' (you)':''}${r.is_owner?OTAG:''}</td><td class="n">${Number(r.unique_count)||0}</td><td class="n">${Number(r.holo_count)||0}</td><td class="n">${Number(r.opened)||0}</td><td class="n">${(L=>L&&L.n>=25?Math.round(L.pct)+'%':'–')(luckOf(r.pulls))}</td></tr>`).join('')||'<tr><td colspan="6">Nobody yet. Open a pack!</td></tr>';$('#lbNote').textContent='Ranked by different demons collected.'}
+  tb.innerHTML=LB.map((r,i)=>`<tr class="${r.id===ME.id?'me':''}"><td class="n">${i+1}</td><td>${CTAG(r.tag)}${esc(r.username)}${r.id===ME.id?' (you)':''}${r.is_owner?OTAG:''}</td><td class="n"><b>${fmt(r.points)}</b></td><td class="n">${Number(r.unique_count)||0}</td><td class="n">${Number(r.holo_count)||0}</td><td class="n">${Number(r.opened)||0}</td><td class="n">${(L=>L&&L.n>=25?Math.round(L.pct)+'%':'–')(luckOf(r.pulls))}</td></tr>`).join('')||'<tr><td colspan="7">Nobody yet. Open a pack!</td></tr>';$('#lbNote').textContent='Ranked by card points: Common 1, Rare 3, Epic 8, Legendary 20, Mythic 60, APEX 250. Holos count double.'}
 
 function render(){if(!S)return;renderMini();$('#tBadge').hidden=!S.tin;$('#tBadge').textContent=S.tin;$('#cp').textContent=S.packs;$('#cs').textContent=S.shards;renderAcct();$('#adminLink').hidden=!S.admin;
-  ({home:renderHome,earn:renderEarn,collection:renderCol,market:renderMarket,leaderboard:renderLB,admin:renderAdmin,trades:renderTrades})[cur]()}
+  ({home:renderHome,earn:renderEarn,collection:renderCol,market:renderMarket,leaderboard:renderLB,admin:renderAdmin,trades:renderTrades,clans:renderClans})[cur]()}
 function renderAcct(){const b=$('#acct');b.hidden=false;b.textContent=S.name;if(S.owner)b.insertAdjacentHTML('beforeend',OTAG);b.className='mini me'}
 
 /* ---------- packs ---------- */
@@ -291,7 +296,7 @@ const IR={rx:-6,ry:-18,vx:0,vy:0,drag:false,lx:0,ly:0,raf:0};
 function applyI(){const ic=$('#icard');ic.style.transform=`rotateX(${IR.rx}deg) rotateY(${IR.ry}deg)`;const g=$('#ifront .glare');if(g)g.style.background=`linear-gradient(${110+IR.ry*1.2}deg,transparent 25%,#ffffff70 ${48+IR.rx/3}%,transparent 72%)`}
 function inspect(n,h,miss){const c=BY[n];if(!c)return;const R=RAR[c.r],o=S.cards[n]||0,sc=c.r===7?['','Top 5 (unrated extreme)']:GONE(c)?['',CUT(c)?'Removed from the game':'Removed from the list']:c.hm?['','SBE (Should Be Extreme)']:SEC(c.p);
   $('#icard').style.setProperty('--rc',R.c);$('#ifront').innerHTML=card(c,h,miss)+'<div class="glare"></div>';
-  $('#iback').style.setProperty('--rc',R.c);$('#iback').innerHTML=`<img src="face.png" alt=""><h3>${esc(n)}</h3><dl><dt>Position</dt><dd>${c.r===7?'Unrated extreme (not on AREDL yet)':CUT(c)?'Removed from the game (no longer in packs)':GONE(c)?'Removed from AREDL (no longer ranked)':c.hm?c.rate+' (in-game rating)':'#'+c.p+' on AREDL'}</dd><dt>Rarity</dt><dd style="color:${R.c}">${h?'Holo ':''}${R.k==='HM'?'Honorable Mention':R.k}</dd><dt>Section</dt><dd>${sc[1]}</dd><dt>${o?'Got':'Status'}</dt><dd>${o?(S.when[n]?ft(S.when[n]):'Before timestamps'):'Not in your collection'}</dd><dt>Crafting</dt><dd>${R.cr} shards</dd></dl>`;
+  $('#iback').style.setProperty('--rc',R.c);$('#iback').innerHTML=`<img src="face.png" alt=""><h3>${esc(n)}</h3><dl><dt>Position</dt><dd>${c.r===7?'Unrated extreme (not on AREDL yet)':CUT(c)?'Removed from the game (no longer in packs)':GONE(c)?'Removed from AREDL (no longer ranked)':c.hm?c.rate+' (in-game rating)':'#'+c.p+' on AREDL'}</dd><dt>Rarity</dt><dd style="color:${R.c}">${h?'Holo ':''}${R.k==='HM'?'Honorable Mention':R.k}</dd><dt>Section</dt><dd>${sc[1]}</dd><dt>${o?'Got':'Status'}</dt><dd>${o?(S.when[n]?ft(S.when[n]):'Before timestamps'):'Not in your collection'}</dd><dt>Points</dt><dd>${cpts(c,h)}${h?' (holo double)':''}</dd><dt>Crafting</dt><dd>${R.cr} shards</dd></dl>`;
   Object.assign(IR,{rx:-6,ry:-18,vx:0,vy:0});$('#icard').classList.remove('anim');applyI();$('#insp').hidden=false;
   cancelAnimationFrame(IR.raf);let t0=performance.now();const intro=now=>{const k=Math.min(1,(now-t0)/700);IR.ry=-18+18*(1-Math.pow(1-k,3));applyI();if(k<1&&!IR.drag)IR.raf=requestAnimationFrame(intro)};IR.raf=requestAnimationFrame(intro)}
 function closeInsp(){$('#insp').hidden=true;cancelAnimationFrame(IR.raf)}
@@ -449,7 +454,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   else if(a==='finsp')inspect(b.dataset.n,b.dataset.h==='1',!S.cards[b.dataset.n]);
   else if(a==='acct')openAcct();else if(a==='accclose'){if(!S.needs)$('#acc').hidden=true}
   else if(a==='logout'){try{await rpc('dg_logout')}catch(err){}try{await SB.auth.signOut()}catch(err){}location.hash='';location.reload()}
-  else if(FX[a])FX[a](b);else if(TRADE[a])TRADE[a](b);else if(ADMIN[a])ADMIN[a](b)});
+  else if(FX[a])FX[a](b);else if(TRADE[a])TRADE[a](b);else if(CLAN[a])CLAN[a](b);else if(ADMIN[a])ADMIN[a](b)});
 $('#codeForm').addEventListener('submit',async e=>{e.preventDefault();const k=$('#codeIn').value.trim(),m=$('#codeMsg'),b=$('#codeBtn');if(!k){m.textContent='Type a code first.';return}
   b.disabled=true;try{const d=await rpc('dg_redeem',{p_code:k});if(d&&d.err)m.textContent=d.err;else{const t=[d.packs?`+${d.packs} pack${d.packs>1?'s':''}`:'',d.shards?`+${d.shards} shards`:''].filter(Boolean).join(', ');m.textContent=d.invite?`Invite from ${d.invite} used: ${t}.`:`Code redeemed: ${t}.`;toast(d.invite?`${t} · Invited by ${d.invite}`:`${t} · Code redeemed`);$('#codeIn').value='';await refresh()}}catch(err){m.textContent=errText(err)}b.disabled=false});
 $('#rgrid').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const f=e.target.closest('.fc');if(f){e.preventDefault();flip(f)}}});
@@ -458,14 +463,43 @@ $('#fr').addEventListener('change',e=>{COL.r=e.target.value;COL.lim=120;renderCo
 $('#fl').addEventListener('change',e=>{COL.l=e.target.value;COL.lim=120;renderCol()});
 $('#fs').addEventListener('change',e=>{COL.s=e.target.value;COL.lim=120;renderCol()});
 
+/* ---------- clans ---------- */
+let CL=null,MYC=null,clAt=0;
+async function loadClans(quiet){try{const [a,b]=await Promise.all([rpc('dg_clans'),rpc('dg_my_clan')]);CL=a||[];MYC=b||null;clAt=Date.now()}catch(e){if(!quiet)$('#clNote').textContent='Clans are unavailable right now.';return}if(cur==='clans')renderClans()}
+function renderClans(){if(!CL){$('#clNote').textContent='Loading clans…';return}const inClan=!!MYC,lead=inClan&&MYC.leader===MYC.me;
+  $('#clNote').textContent='Clans are ranked by the card points of all their members. Holos count double.';
+  setH($('#clTable'),CL.map((c,i)=>`<tr class="${MYC&&MYC.id===c.id?'me':''}${i===0?' top1':''}"><td class="n">${i===0?'👑':i+1}</td><td><span class="ctag">[${esc(c.tag)}]</span> <b>${esc(c.name)}</b><small class="cl-lead">led by ${esc(c.leader||'nobody')}</small></td><td class="n">${c.members}</td><td class="n"><b>${fmt(c.points)}</b></td><td class="n">${fmt(c.demons)}</td><td class="n">${fmt(c.holos)}</td><td>${inClan?'':c.requested?`<button class="mini" data-act="clReq" data-id="${c.id}" data-on="0">Requested · cancel</button>`:`<button class="mini cta" data-act="clReq" data-id="${c.id}" data-on="1">Ask to join</button>`}</td></tr>`).join('')||'<tr><td colspan="7">No clans yet. Make the first one!</td></tr>');
+  $('#clCreate').hidden=inClan;$('#clMine').hidden=!inClan;if(!inClan)return;
+  const m=MYC,pct=Math.min(100,m.week_packs/m.goal*100);
+  setH($('#clHead'),`<h2><span class="ctag">[${esc(m.tag)}]</span> ${esc(m.name)}</h2><p class="note">${m.members.length} member${m.members.length>1?'s':''} · ${fmt(m.members.reduce((a,x)=>a+x.points,0))} points${lead?' · you lead this clan':''}</p>
+    <div class="clgoal"><div class="row" style="justify-content:space-between"><b>Weekly clan goal</b><span>${fmt(m.week_packs)} / ${fmt(m.goal)} packs${m.week_paid?' · <b style="color:var(--lime)">done! +10 packs each</b>':''}</span></div><div class="bar"><i style="width:${pct}%"></i></div><small class="note">Open ${fmt(m.goal)} packs together this week (50 per member) and everyone gets 10 packs. Resets every Monday.</small></div>`);
+  setH($('#clMembers'),m.members.map(x=>`<div class="q"><div><b>${esc(x.username)}</b>${x.is_owner?OTAG:''}${x.id===m.leader?' <span class="hb">Leader</span>':''}${x.id===m.me?' (you)':''}<br><small>${fmt(x.points)} points · ${fmt(x.unique_count)} demons · ${fmt(x.holo_count)} holo · ${fmt(x.opened)} packs opened</small></div>${lead&&x.id!==m.me?`<button class="mini" data-act="clKick" data-id="${x.id}">Kick</button>`:''}</div>`).join(''));
+  $('#clReqBox').hidden=!lead;if(lead)setH($('#clReqs'),m.requests.map(r=>`<div class="q"><div><b>${esc(r.username)}</b><br><small>${fmt(r.demons)} demons · ${fmt(r.holos)} holo</small></div><div class="row" style="flex-wrap:nowrap"><button class="mini cta" data-act="clAcc" data-id="${r.id}">Accept</button><button class="mini" data-act="clDec" data-id="${r.id}">Decline</button></div></div>`).join('')||'<p class="note">No requests right now.</p>');
+  const box=$('#clChat'),atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;
+  setH(box,m.chat.map(x=>`<div class="cm${x.uid===m.me?' mine':''}"><b>${esc(x.u||'someone')}</b><small>${ago(x.t)}</small>${x.uid===m.me||lead||S.owner?`<button class="cmx" data-act="clDel" data-id="${x.id}" title="Delete">×</button>`:''}<p>${esc(x.body)}</p></div>`).join('')||'<p class="note">No messages yet. Say hi!</p>');
+  if(atEnd)box.scrollTop=box.scrollHeight;
+  $('#clLeave').textContent=lead&&m.members.length>1?'Leave (leadership passes on)':'Leave clan';$('#clDisband').hidden=!lead}
+const CLAN={
+  async clMake(){const n=$('#clName').value.trim(),t=$('#clTag').value.trim(),o=$('#clMsg');try{await rpc('dg_clan_create',{p_name:n,p_tag:t});o.textContent='';toast(`Made [${t.toUpperCase()}] ${n}!`);await refresh();loadClans()}catch(e){o.textContent=errText(e)}},
+  clReq(b){act('dg_clan_request',{p_clan:+b.dataset.id,p_on:b.dataset.on==='1'},()=>{toast(b.dataset.on==='1'?'Request sent. The leader has to accept it.':'Request cancelled');loadClans()})},
+  clAcc(b){act('dg_clan_respond',{p_user:b.dataset.id,p_accept:true},()=>{toast('Accepted');loadClans()})},
+  clDec(b){act('dg_clan_respond',{p_user:b.dataset.id,p_accept:false},()=>loadClans())},
+  clKick(b){arm(b,'kick'+b.dataset.id,()=>act('dg_clan_kick',{p_user:b.dataset.id},()=>{toast('Kicked');loadClans()}))},
+  clLeave(b){arm(b,'leave',()=>act('dg_clan_leave',{},()=>{toast('You left the clan');loadClans()}))},
+  clDisband(b){arm(b,'disband',()=>act('dg_clan_disband',{},()=>{toast('Clan disbanded');loadClans()}))},
+  clDel(b){act('dg_clan_chat_delete',{p_id:+b.dataset.id},()=>loadClans(true))}};
+document.addEventListener('submit',async e=>{if(e.target&&e.target.id==='clChatForm'){e.preventDefault();const i=$('#clChatIn'),v=i.value.trim();if(!v)return;
+  try{await rpc('dg_clan_chat',{p_body:v});i.value='';await loadClans(true);const b=$('#clChat');b.scrollTop=b.scrollHeight}catch(err){toast(errText(err))}}});
+
 /* ---------- routing ---------- */
-const VIEWS=['home','earn','collection','market','trades','leaderboard','admin'];
+const VIEWS=['home','earn','collection','market','trades','clans','leaderboard','admin'];
 function route(){if(!S)return;let v=location.hash.slice(1);if(!VIEWS.includes(v)||(v==='admin'&&!S.admin))v='home';cur=v;$$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);$$('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
   if(v!=='earn'&&G.on){G.on=false;G.msg='Run stopped'}if(v==='earn'){requestAnimationFrame(size);loadMS();if(!HL.a)hlNew();if(!GP.name&&!GP.res)gpNew()}
-  if(v==='home')loadFeed();if(v==='market')loadMarket();if(v==='trades'){loadTrades();loadTradePlayers()}if(v==='leaderboard')loadLB();if(v==='admin'&&adminLoaded){loadPlayers();checkNames()}render();refresh().catch(()=>{})}
+  if(v==='home')loadFeed();if(v==='market')loadMarket();if(v==='trades'){loadTrades();loadTradePlayers()}if(v==='leaderboard')loadLB();if(v==='clans')loadClans();if(v==='admin'&&adminLoaded){loadPlayers();checkNames()}render();refresh().catch(()=>{})}
 addEventListener('hashchange',route);
 setInterval(()=>{if(!S)return;if(nextAt&&Date.now()>=nextAt){nextAt=null;refresh().catch(()=>{})}if(cur==='home'){renderHome();if(Date.now()-feedAt>30000)loadFeed()}},1000);
 setInterval(()=>{if(S&&cur==='market')loadMarket();if(S&&cur==='trades')loadTrades()},15000);
+setInterval(()=>{if(S&&cur==='clans'&&!document.hidden)loadClans(true)},8000);
 setInterval(()=>{if(S)refresh().catch(()=>{})},60000);
 
 /* ---------- trading ---------- */
