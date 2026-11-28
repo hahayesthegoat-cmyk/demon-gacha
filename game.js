@@ -195,6 +195,21 @@ async function gpGuess(){const v=parseInt($('#gpIn').value,10);if(!v){toast('Typ
   try{const r=await rpc('dg_gp_guess',{p_pos:v});GP.res=r;GP.name=null;if(r.got)toast(`+${r.got} pack${r.got>1?'s':''} · Guess the Position`);await refresh()}catch(e){toast(errText(e))}GP.lock=false;renderGP()}
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='gpForm'){e.preventDefault();gpGuess()}});
 
+/* ---------- data export (your own data only; there is no importer) ---------- */
+const RNAME=c=>c.r===5?'Honorable Mention':RAR[c.r].k;
+function exportRows(){return LIST.concat(HMS.filter(c=>S.cards[c.n])).map(c=>{const o=S.cards[c.n]||0;return{pos:c.hm?null:c.p,name:c.n,rarity:RNAME(c),section:c.hm?(GONE(c)?'Removed':'Special'):SEC(c.p)[1],owned:!!o,holo:o===2,got:o&&S.when[c.n]?new Date(S.when[c.n]).toISOString():null}})}
+function exportJSON(){const rows=exportRows();return JSON.stringify({game:'Demon Gacha',exported:new Date().toISOString(),player:S.name,
+  stats:{demons_owned:uniq(),demons_on_list:LIST.length,holo:holos(),packs:S.packs,no_dupe_packs:S.nd,thanksgiving_packs:S.tg,shards:S.shards,packs_opened:S.opened,login_streak:S.streak,best_practice_run:S.best.run,best_harder_easier:S.best.hl,pulls:S.pulls},
+  cards:rows.filter(r=>r.owned).map(({owned,...r})=>r),history:S.log.map(e=>({time:new Date(e.t).toISOString(),type:e.src,cards:(e.c||[]).map(([n,h,tag])=>({name:n,holo:!!h,result:tag}))}))},null,2)}
+function exportCSV(){const q=v=>v==null?'':/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v);
+  return ['Position,Name,Rarity,Section,Owned,Holo,Got at'].concat(exportRows().map(r=>[r.pos,r.name,r.rarity,r.section,r.owned?'yes':'no',r.holo?'yes':'no',r.got].map(q).join(','))).join('\r\n')}
+function saveFile(name,text,type){try{const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){return false}}
+const expName=ext=>`demon-gacha-${(S.name||'player').replace(/[^\w-]/g,'')}-${new Date().toISOString().slice(0,10)}.${ext}`;
+const INAPP=/; wv\)/.test(navigator.userAgent);   /* the Android app can't save files, so it copies instead */
+function exportDo(kind){const t=kind==='csv'?exportCSV():exportJSON(),m=$('#expMsg');
+  if(kind==='copy'||INAPP){copyText(exportJSON()).then(()=>{m.textContent=INAPP&&kind!=='copy'?'The app can\'t save files, so your data was copied instead. Paste it into a note or message.':'Copied all your data. Paste it anywhere.'}).catch(()=>{m.textContent='Could not copy. Try the website instead.'});return}
+  m.textContent=saveFile(expName(kind),t,kind==='csv'?'text/csv':'application/json')?`Saved ${expName(kind)}.`:'Could not save the file. Try Copy instead.'}
+
 const HL={a:null,b:null,st:0,lock:true,res:null};
 async function hlNew(){try{const r=await rpc('dg_hl_next');HL.a=BY[r.a];HL.b=BY[r.b];HL.st=r.st||0;HL.lock=false;HL.res=null}catch(e){HL.lock=true}if(cur==='earn')renderHL()}
 function renderHL(){if(!HL.a){$('#hl').innerHTML='<p class="note">Loading a question…</p>';return}const r=HL.res,btn=(c,w)=>`<button data-act="hl" data-w="${w}" class="${r?(r.w===w?(r.ok?'ok':'bad'):''):''}"${HL.lock?' disabled':''}>${esc(c.n)}${r?`<small>#${w?r.pb:r.pa} on the list</small>`:''}</button>`;
@@ -410,7 +425,7 @@ const ADMIN={
 
 /* ---------- clicks ---------- */
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
-  if(a==='open')openPack(false);else if(a==='again')openPack(lastNd,lastTg);else if(a==='spin')spinWheel();else if(a==='gpNext')gpNew();else if(a==='openTg')openPack(false,true);else if(a==='tgClaim')act('dg_claim_tg',{},()=>toast('+1 Thanksgiving pack!'));else if(a==='openNd')openPack(true);else if(a==='flip')flip(b);else if(a==='revall')$$('#rgrid .fc').forEach(flip);else if(a==='close')$('#rev').hidden=true;
+  if(a==='open')openPack(false);else if(a==='again')openPack(lastNd,lastTg);else if(a==='expCsv')exportDo('csv');else if(a==='expJson')exportDo('json');else if(a==='expCopy')exportDo('copy');else if(a==='spin')spinWheel();else if(a==='gpNext')gpNew();else if(a==='openTg')openPack(false,true);else if(a==='tgClaim')act('dg_claim_tg',{},()=>toast('+1 Thanksgiving pack!'));else if(a==='openNd')openPack(true);else if(a==='flip')flip(b);else if(a==='revall')$$('#rgrid .fc').forEach(flip);else if(a==='close')$('#rev').hidden=true;
   else if(a==='login')act('dg_claim_login',{},rw=>toast(rw>=15?`+${rw} packs · Full week! 10-pack bonus included`:`+${rw} pack${rw>1?'s':''} · Day ${S.last===dayMinus1(S.day)?S.streak+1:1} streak`));
   else if(a==='quest')act('dg_claim_quest',{i:+b.dataset.i},rw=>toast(`+${rw} pack${rw>1?'s':''} · Quest done`));
   else if(a==='ms')act('dg_claim_ms',{p_id:b.dataset.id},rw=>toast(`+${rw} packs · Milestone`)).then(loadMS);

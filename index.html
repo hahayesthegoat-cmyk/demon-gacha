@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<meta name="dg-version" content="464a0b56cbb7">
+<meta name="dg-version" content="8fd23f426bf1">
 <title>Demon Gacha</title>
 <style>
 @font-face{font-family:"Lilita One";src:url(fonts/lilita-one-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -605,6 +605,10 @@ html{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-t
   <p class="note" id="accNote"></p>
   <form id="accForm"><label for="un">Username</label><div class="row"><input id="un" maxlength="16" autocomplete="off" spellcheck="false" style="flex:1"><button class="btn lime" type="submit">Save</button></div><p class="note" id="accMsg" aria-live="polite"></p></form>
   <form id="pwForm"><label for="pwOld">Change password</label><input id="pwOld" type="password" autocomplete="current-password" placeholder="Current password" style="width:100%;margin-bottom:8px"><div class="row"><input id="pwNew" type="password" autocomplete="new-password" placeholder="New password" style="flex:1"><button class="btn ghost" type="submit">Change</button></div><p class="note" id="pwMsg" aria-live="polite"></p></form>
+  <label style="margin-top:14px">Export your data</label>
+  <p class="note" style="margin-top:0">Download your collection, stats and pack history. This only saves a copy; nothing can be loaded back in.</p>
+  <div class="row"><button class="btn ghost sm" type="button" data-act="expCsv">Spreadsheet (.csv)</button><button class="btn ghost sm" type="button" data-act="expJson">Everything (.json)</button><button class="btn ghost sm" type="button" data-act="expCopy">Copy</button></div>
+  <p class="note" id="expMsg" aria-live="polite"></p>
   <div class="row" style="margin-top:12px"><button class="btn ghost" type="button" data-act="logout">Log out</button><button class="btn" type="button" data-act="accclose">Close</button></div>
 </div></div>
 <div id="insp" class="insp" hidden role="dialog" aria-label="Inspect card">
@@ -628,8 +632,8 @@ html{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-t
 <div id="toasts" aria-live="polite"></div>
 
 
-<script src="config.js?v=464a0b56cbb7"></script>
-<script src="vendor/supabase.js?v=464a0b56cbb7"></script>
-<script src="game.js?v=464a0b56cbb7"></script>
+<script src="config.js?v=8fd23f426bf1"></script>
+<script src="vendor/supabase.js?v=8fd23f426bf1"></script>
+<script src="game.js?v=8fd23f426bf1"></script>
 </body>
 </html>
