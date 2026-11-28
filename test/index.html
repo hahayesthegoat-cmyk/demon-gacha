@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<meta name="dg-version" content="817107988739">
+<meta name="dg-version" content="b4357b9fb7e7">
 <title>Demon Gacha TEST</title>
 <style>
 @font-face{font-family:"Lilita One";src:url(fonts/lilita-one-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -264,12 +264,7 @@ tr.me td{background:#24380f}
 #jumpscare{position:fixed;inset:0;z-index:100000;background:#000;display:flex;align-items:center;justify-content:center;cursor:pointer}
 #jumpscare[hidden]{display:none}
 #jumpscare img{width:100%;height:100%;object-fit:cover}
-#jumpscare.go img{animation:jsZoom .25s cubic-bezier(.2,2,.4,1) both,jsShake .09s linear .25s 22}
-#jumpscare.go::after{content:"";position:absolute;inset:0;background:#fff;animation:jsFlash .35s ease-out both;pointer-events:none}
-@keyframes jsZoom{from{transform:scale(.2)}to{transform:scale(1.08)}}
-@keyframes jsShake{0%{transform:scale(1.08) translate(0,0)}25%{transform:scale(1.1) translate(-14px,9px)}50%{transform:scale(1.08) translate(12px,-11px)}75%{transform:scale(1.1) translate(-9px,-7px)}100%{transform:scale(1.08) translate(0,0)}}
-@keyframes jsFlash{from{opacity:.85}to{opacity:0}}
-@media(prefers-reduced-motion:reduce){#jumpscare.go img{animation:none}#jumpscare.go::after{animation:none;opacity:0}}
+/* no zoom or shake: it just pops up */
 /* one-time notices */
 .notice{position:fixed;inset:0;z-index:85;display:grid;place-items:center;padding:20px;background:#000b}
 .notice[hidden]{display:none}
@@ -686,8 +681,8 @@ html{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-t
 
 
 <script>/* TEST copy: every saved setting and login gets its own name, so it never mixes with the real game */(()=>{const P="dgtest:",S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)}})();</script>
-<script src="config.js?v=817107988739"></script>
-<script src="vendor/supabase.js?v=817107988739"></script>
-<script src="game.js?v=817107988739"></script>
+<script src="config.js?v=b4357b9fb7e7"></script>
+<script src="vendor/supabase.js?v=b4357b9fb7e7"></script>
+<script src="game.js?v=b4357b9fb7e7"></script>
 </body>
 </html>
