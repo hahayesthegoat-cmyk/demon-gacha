@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<meta name="dg-version" content="8fd23f426bf1">
+<meta name="dg-version" content="2e92f7cb548e">
 <title>Demon Gacha</title>
 <style>
 @font-face{font-family:"Lilita One";src:url(fonts/lilita-one-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -91,6 +91,8 @@ nav a.on,nav a:hover{background:var(--panel2);color:var(--ink)}
 @keyframes sheen{from{background-position:120% 0}to{background-position:-120% 0}}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:12px}
 .cell{display:flex;flex-direction:column;gap:6px}
+.cbtns{display:grid;grid-template-columns:auto 1fr;gap:6px}.cbtns .mini{min-width:0;padding-left:8px;padding-right:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cbtns .hmk{font-size:12px;padding-left:4px;padding-right:4px}
+.mini.hmk:not(:disabled){background:linear-gradient(115deg,#ff5f6d55,#ffc37155,#8cff3a55,#3df2ff55,#b45cff55);color:var(--ink)}
 .mini{min-height:36px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:500 13px Rubik;cursor:pointer}
 .mini.cta{background:var(--lime);color:#122005;border:0;padding:0 14px;font-weight:700;min-height:36px}.mini.me{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
 .chip{align-items:center}
@@ -632,8 +634,8 @@ html{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-t
 <div id="toasts" aria-live="polite"></div>
 
 
-<script src="config.js?v=8fd23f426bf1"></script>
-<script src="vendor/supabase.js?v=8fd23f426bf1"></script>
-<script src="game.js?v=8fd23f426bf1"></script>
+<script src="config.js?v=2e92f7cb548e"></script>
+<script src="vendor/supabase.js?v=2e92f7cb548e"></script>
+<script src="game.js?v=2e92f7cb548e"></script>
 </body>
 </html>
