@@ -34,7 +34,7 @@ function rollR(){if(Math.random()<.001&&TIER[6].length)return 6;const x=Math.ran
 async function loadDefs(){defsAt=Date.now();let all=[];for(let from=0;;from+=1000){const {data,error}=await SB.from('card_defs').select('name,pos,rarity,hm,rate').order('pos',{ascending:true,nullsFirst:true}).range(from,from+999);if(error)throw new Error(error.message);all=all.concat(data);if(data.length<1000)break}
   LIST=[];HMS=[];BY={};TIER=[[],[],[],[],[],[],[],[]];
   for(const d of all){const c={n:d.name,p:d.pos||0,r:d.rarity,hm:d.hm,rate:d.rate};BY[c.n]=c;if(c.hm)HMS.push(c);else{LIST.push(c);TIER[c.r].push(c)}}
-  LIST.sort((a,b)=>a.p-b.p);$('#allNames').innerHTML=HMS.concat(LIST).map(c=>`<option value="${esc(c.n)}">`).join('')}
+  LIST.sort((a,b)=>a.p-b.p);$$('#fr option[value="5"],#mr option[value="5"]').forEach(o=>o.hidden=o.disabled=!HMON());$('#allNames').innerHTML=HMS.concat(LIST).map(c=>`<option value="${esc(c.n)}">`).join('')}
 const uniq=()=>LIST.reduce((a,c)=>a+(S.cards[c.n]?1:0),0),HOLOPK=()=>HOLO_ON&&LIST.length>0&&LIST.every(c=>S.cards[c.n]),holos=()=>LIST.reduce((a,c)=>a+(S.cards[c.n]===2?1:0),0);
 
 /* ---------- state from the server ---------- */
@@ -52,12 +52,14 @@ const dayMinus1=d=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()
 /* luck: Legendary-or-better cards you've pulled compared with the normal number for that many cards */
 /* each card: 1 in 1,000 is the APEX, then 0.5% Honorable Mention, then the normal rarity roll */
 /* rank for sorting: APEX (GRIEF) is the top tier, IME just below it */
+/* Honorable Mentions only drop while one is in the game (none right now) */
+const HMON=()=>HMS.some(c=>c.r===5&&!CUT(c));
 const RK=c=>c.r===6?8:c.r===7?7:c.r;
 /* each card: 1 in 1,000 APEX, then 0.5% Honorable Mention, then the normal rarity roll (IME was removed from the game) */
 const K=.999*.995,ODDS={c:.6*K,r:.25*K,e:.1*K,l:.04*K,m:.01*K,hm:.999*.005,apex:.001,ime:0};
 function binTail(n,k,p){if(k<=0)return 1;if(k>n)return 0;const lq=Math.log1p(-p),r=p/(1-p);let lc=0;for(let i=1;i<=k;i++)lc+=Math.log(n-k+i)-Math.log(i);
   let pmf=Math.exp(lc+k*Math.log(p)+(n-k)*lq),sum=0;for(let j=k;j<=n;j++){sum+=pmf;pmf*=(n-j)/(j+1)*r;if(pmf<sum*1e-12)break}return Math.min(1,sum)}
-function luckOf(p){p=p||{};const n=+p.n||0;if(n<1)return null;const big=(+p.l||0)+(+p.m||0)+(+p.hm||0)+(+p.apex||0)+(+p.ime||0),pb=ODDS.l+ODDS.m+ODDS.hm+ODDS.apex+ODDS.ime;
+function luckOf(p){p=p||{};const n=+p.n||0;if(n<1)return null;const big=(+p.l||0)+(+p.m||0)+(+p.hm||0)+(+p.apex||0)+(+p.ime||0),pb=ODDS.l+ODDS.m+(HMON()?ODDS.hm:0)+ODDS.apex+ODDS.ime;
   return{n,pct:big/(n*pb)*100,big,pb,tail:binTail(n,big,pb)}}
 const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
 const bigNum=x=>x>=1e6?(x/1e6).toFixed(x>=1e7?0:1)+' million':Math.round(x).toLocaleString();
@@ -85,10 +87,10 @@ function renderInvite(){const L=S.invites;
   (S.invitedBy?`<p class="note">You were invited by <b>${esc(S.invitedBy)}</b>.</p>`:''))}
 function renderLuck(){const b=$('#luckBox'),L=luckOf(S.pulls);if(!L||L.n<5){setH(b,'<h2>Your luck</h2><p class="note">Open a few packs and your luck shows up here.</p>');return}
   const verdict=L.pct>=200?'absurdly lucky':L.pct>=140?'very lucky':L.pct>=110?'lucky':L.pct>=90?'right on normal':L.pct>=70?'a bit unlucky':'unlucky so far';
-  const rows=[['apex','APEX'],['m','Mythic'],['l','Legendary'],['hm','Honorable Mention'],['e','Epic'],['r','Rare'],['c','Common'],['holo','Holo']].map(([k,t])=>{const got=+S.pulls[k]||0,e=L.n*(k==='holo'?HOLO:ODDS[k]),d=e?Math.round((got/e-1)*100):0;
+  const rows=[['apex','APEX'],['m','Mythic'],['l','Legendary'],['hm','Honorable Mention'],['e','Epic'],['r','Rare'],['c','Common'],['holo','Holo']].filter(([k])=>k!=='hm'||HMON()||+S.pulls.hm).map(([k,t])=>{const got=+S.pulls[k]||0,e=L.n*(k==='holo'?HOLO:ODDS[k]),d=e?Math.round((got/e-1)*100):0;
     return `<tr><td>${t}</td><td class="n">${got}</td><td class="n">${e<10?e.toFixed(1):Math.round(e)}</td><td class="n" style="color:${got>=e?'var(--lime)':'var(--mute)'}">${d>0?'+':''}${d}%</td></tr>`}).join('');
   const rare=L.tail<.5?`Only about <b>1 in ${bigNum(1/L.tail)}</b> players would pull ${L.big} Legendary-or-better cards in ${L.n} cards.`:`You've pulled ${L.big} Legendary-or-better card${L.big===1?'':'s'} in ${L.n}; about ${(L.n*L.pb).toFixed(1)} is normal.`;
-  setH(b,`<h2>Your luck</h2><p style="font:44px/1 'Lilita One',sans-serif;margin:6px 0 10px">${Math.round(L.pct)}% <small style="font:16px Rubik,sans-serif;color:var(--mute)">of normal · ${verdict}</small></p><p>${rare}</p><table class="stack"><thead><tr><th>Rarity</th><th class="n">You got</th><th class="n">Normal</th><th class="n">Difference</th></tr></thead><tbody>${rows}</tbody></table><p class="note">Luck compares your Legendary, Mythic, APEX, IME and Honorable Mention pulls with the normal number for ${L.n} cards. It counts every card you've pulled from packs on this server.</p>`)}
+  setH(b,`<h2>Your luck</h2><p style="font:44px/1 'Lilita One',sans-serif;margin:6px 0 10px">${Math.round(L.pct)}% <small style="font:16px Rubik,sans-serif;color:var(--mute)">of normal · ${verdict}</small></p><p>${rare}</p><table class="stack"><thead><tr><th>Rarity</th><th class="n">You got</th><th class="n">Normal</th><th class="n">Difference</th></tr></thead><tbody>${rows}</tbody></table><p class="note">Luck compares your Legendary, Mythic${HMON()?', Honorable Mention':''} and APEX pulls with the normal number for ${L.n} cards. It counts every card you've pulled from packs on this server.</p>`)}
 /* Thanksgiving event: one free Thanksgiving pack a day while it runs, with much better luck */
 /* midnight in New York at the start of the day after `day` (YYYY-MM-DD): when that game day ends */
 function nyDayEnd(day){const [y,m,d]=day.split('-').map(Number),t=Date.UTC(y,m-1,d+1);
@@ -100,7 +102,7 @@ setInterval(tickTg,1000);
 function renderTg(){const b=$('#tgBox');if(!b||!S)return;const on=!!(TGEV&&S.day&&S.day>=TGEV.from&&S.day<=TGEV.to);
   b.hidden=!on&&!S.tg;if(b.hidden)return;const got=S.tgDay===S.day,last=on&&TGEV.to===S.day;
   setH(b,`<div class="wrap tgin"><div><p class="lbl">${on?'Thanksgiving event':'Thanksgiving packs'}</p><h2>Thanksgiving packs</h2>${on?`<p class="tgcd">Ends in <b id="tgCount">${dhms(nyDayEnd(TGEV.to)-Date.now())}</b></p>${got&&!last?`<p class="tgnx">Next free pack in <span id="tgNext">${dhms(nyDayEnd(S.day)-Date.now())}</span></p>`:''}`:''}
-    <p>Much better luck: Mythic 5%, Legendary 15%, APEX 1 in 200, Honorable Mention 2%, holo 10%.${on?` One free pack every day${last?', and today is the last day!':' until Sunday.'}`:' The event is over, but your packs stay.'}</p></div>
+    <p>Much better luck: Mythic 5%, Legendary 15%, APEX 1 in 200, ${HMON()?'Honorable Mention 2%, ':''}holo 10%.${on?` One free pack every day${last?', and today is the last day!':' until Sunday.'}`:' The event is over, but your packs stay.'}</p></div>
     <div class="row">${on?`<button class="btn tg" data-act="tgClaim"${got||busy?' disabled':''}>${got?'Claimed today ✓':'Claim today\'s free pack'}</button>`:''}<button class="btn hot tgopen" data-act="openTg" id="tgOpen"${S.tg<1||busy?' disabled':''}>Open Thanksgiving pack (${S.tg})</button></div></div>`)}
 function renderHome(){renderTg();$('#hp').textContent=S.packs;$('#openBtn').disabled=S.packs<1||busy;$('#openBtn').textContent=HOLOPK()?'Open Holo pack':'Open pack';$('#openBtn').classList.toggle('holopk',HOLOPK());$('#holoInfo').hidden=!HOLOPK();$('#ndBtn').textContent=`Open No-Dupe pack (${S.nd})`;$('#ndBtn').disabled=S.nd<1||busy;
   setH($('#autoBox'),autoHTML()+(window.dgDesk?'<button class="btn ghost sm" data-act="openMini" title="A small always-on-top window for the corner of your screen">Mini window</button>':''));
