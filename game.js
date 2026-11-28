@@ -4,7 +4,7 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RAR=[{k:'Common',c:'#a7b0ba',sh:5,cr:40},{k:'Rare',c:'#3da5ff',sh:10,cr:100},{k:'Epic',c:'#b45cff',sh:25,cr:250},{k:'Legendary',c:'#ffc23d',sh:60,cr:600},{k:'Mythic',c:'#ff3355',sh:150,cr:1500},{k:'HM',c:'#3df2ff',sh:100,cr:1000},{k:'APEX',c:'#ff4fd8',sh:300,cr:5000},{k:'IME',c:'#ffd76a',sh:300,cr:5000}];
-const CAP=10,HOLO=.04,RUN_CAP=6,HL_CAP=5,SHOP=100,STREAK=[1,1,2,2,3,3,5],MAXL=10;
+const CAP=10,HOLO=.04,RUN_CAP=6,HL_CAP=5,SHOP=100,STREAK=[1,1,2,2,3,3,15],MAXL=10;
 const QDEF={open4:{t:'Open 4 packs',goal:4,rw:1},open10:{t:'Open 10 packs',goal:10,rw:2},epic:{t:'Pull an Epic or better',goal:1,rw:1},run:{t:'Survive 20 seconds in Practice Run',goal:1,rw:1},hl:{t:'Get 5 in a row in Harder or Easier',goal:1,rw:1},shard:{t:'Earn 50 shards from packs',goal:50,rw:1},holo:{t:'Pull a holo card',goal:1,rw:2},craft:{t:'Craft a card with shards',goal:1,rw:1}};
 const QD=QDEF;
 const TINT=['grayscale(1) brightness(1.15)','hue-rotate(220deg) saturate(1.2)','hue-rotate(275deg) saturate(1.1)','hue-rotate(42deg) saturate(1.4) brightness(1.15)','drop-shadow(0 0 8px #ff3355)','hue-rotate(175deg) saturate(1.3) drop-shadow(0 0 8px #3df2ff)','hue-rotate(300deg) saturate(1.6) drop-shadow(0 0 10px #ff4fd8)','sepia(1) saturate(4) hue-rotate(5deg) brightness(1.15) drop-shadow(0 0 10px #ffd76a)'];
@@ -107,7 +107,7 @@ function renderHome(){renderTg();$('#hp').textContent=S.packs;$('#openBtn').disa
   $('#ndInfo').textContent=S.nd?'Only cards you don\'t have yet.':'Only cards you don\'t have yet. Buy them for 300 shards in the Shard shop on Earn packs.';
   const full=S.packs>=CAP||!nextAt,left=Math.max(0,(nextAt||0)-Date.now());$('#hn').innerHTML=full?'<b>Timer full</b>, open some packs':`Next pack in <b>${Math.floor(left/60000)}:${String(Math.floor(left/1000)%60).padStart(2,'0')}</b>`;$('#hbar').style.width=(full?100:(1-left/600000)*100)+'%';
   const can=S.last!==S.day,next=can?(S.last===dayMinus1(S.day)?S.streak+1:1):S.streak,cy=Math.max(1,next)-1;
-  $('#streakBox').innerHTML=`<h2>Login streak</h2><p>${can?`Day ${next} is ready. Miss a day and the streak starts over.`:`Day ${S.streak} claimed. Come back tomorrow for ${STREAK[S.streak%7]} more.`}</p><div class="days">${STREAK.map((r,i)=>`<span class="${i<cy%7||(!can&&i===cy%7)?'past':''}${can&&i===cy%7?' now':''}">Day ${i+1}<b>${r}</b></span>`).join('')}</div>${can?`<button class="btn lime" data-act="login">Claim ${STREAK[(next-1)%7]} pack${STREAK[(next-1)%7]>1?'s':''}</button>`:''}`;
+  $('#streakBox').innerHTML=`<h2>Login streak</h2><p>${can?`Day ${next} is ready. Miss a day and the streak starts over.`:`Day ${S.streak} claimed. Come back tomorrow for ${STREAK[S.streak%7]} more.`}</p><div class="days">${STREAK.map((r,i)=>`<span class="${i<cy%7||(!can&&i===cy%7)?'past':''}${can&&i===cy%7?' now':''}${i===6?' wk':''}">Day ${i+1}<b>${r}</b>${i===6?'<small>week bonus</small>':''}</span>`).join('')}</div>${can?`<button class="btn lime" data-act="login">Claim ${STREAK[(next-1)%7]} pack${STREAK[(next-1)%7]>1?'s':''}</button>`:''}`;
   $('#qList').innerHTML=S.quests.map((q,i)=>{const d=QD[q.id];if(!d)return'';const ok=q.p>=d.goal;return `<div class="q"><div><b>${d.t}</b><div class="bar sm"><i style="width:${q.p/d.goal*100}%"></i></div><small>${Math.floor(q.p)} / ${d.goal} · ${d.rw} pack${d.rw>1?'s':''}</small></div>${q.c?'<span class="done">Claimed</span>':`<button class="btn lime" data-act="quest" data-i="${i}"${ok?'':' disabled'}>Claim</button>`}</div>`}).join('')+'<p class="note">New quests every midnight (Eastern time).</p>';
   const u=uniq();$('#stats').innerHTML=[[(u/LIST.length*100).toFixed(2)+'%',`Complete (${u} / ${LIST.length})`],[holos(),'Holo cards'],[S.opened,'Packs opened'],[S.shards,'Shards'],[Number(S.best.run).toFixed(1)+'s','Best Practice Run'],[S.best.hl,'Best Harder or Easier streak']].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');renderRare();renderRecent();renderTop();renderFeed();renderInvite();renderLuck()}
 let MS=[];
@@ -371,7 +371,7 @@ const ADMIN={
 /* ---------- clicks ---------- */
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(a==='open')openPack(false);else if(a==='again')openPack(lastNd,lastTg);else if(a==='openTg')openPack(false,true);else if(a==='tgClaim')act('dg_claim_tg',{},()=>toast('+1 Thanksgiving pack!'));else if(a==='openNd')openPack(true);else if(a==='flip')flip(b);else if(a==='revall')$$('#rgrid .fc').forEach(flip);else if(a==='close')$('#rev').hidden=true;
-  else if(a==='login')act('dg_claim_login',{},rw=>toast(`+${rw} pack${rw>1?'s':''} · Day ${S.last===dayMinus1(S.day)?S.streak+1:1} streak`));
+  else if(a==='login')act('dg_claim_login',{},rw=>toast(rw>=15?`+${rw} packs · Full week! 10-pack bonus included`:`+${rw} pack${rw>1?'s':''} · Day ${S.last===dayMinus1(S.day)?S.streak+1:1} streak`));
   else if(a==='quest')act('dg_claim_quest',{i:+b.dataset.i},rw=>toast(`+${rw} pack${rw>1?'s':''} · Quest done`));
   else if(a==='ms')act('dg_claim_ms',{p_id:b.dataset.id},rw=>toast(`+${rw} packs · Milestone`)).then(loadMS);
   else if(a==='buy')act('dg_buy_pack',{},()=>toast('+1 pack · Bought with shards'));
