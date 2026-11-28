@@ -90,9 +90,16 @@ function renderLuck(){const b=$('#luckBox'),L=luckOf(S.pulls);if(!L||L.n<5){setH
   const rare=L.tail<.5?`Only about <b>1 in ${bigNum(1/L.tail)}</b> players would pull ${L.big} Legendary-or-better cards in ${L.n} cards.`:`You've pulled ${L.big} Legendary-or-better card${L.big===1?'':'s'} in ${L.n}; about ${(L.n*L.pb).toFixed(1)} is normal.`;
   setH(b,`<h2>Your luck</h2><p style="font:44px/1 'Lilita One',sans-serif;margin:6px 0 10px">${Math.round(L.pct)}% <small style="font:16px Rubik,sans-serif;color:var(--mute)">of normal · ${verdict}</small></p><p>${rare}</p><table class="stack"><thead><tr><th>Rarity</th><th class="n">You got</th><th class="n">Normal</th><th class="n">Difference</th></tr></thead><tbody>${rows}</tbody></table><p class="note">Luck compares your Legendary, Mythic, APEX, IME and Honorable Mention pulls with the normal number for ${L.n} cards. It counts every card you've pulled from packs on this server.</p>`)}
 /* Thanksgiving event: one free Thanksgiving pack a day while it runs, with much better luck */
+/* midnight in New York at the start of the day after `day` (YYYY-MM-DD): when that game day ends */
+function nyDayEnd(day){const [y,m,d]=day.split('-').map(Number),t=Date.UTC(y,m-1,d+1);
+  const w=new Date(new Date(t).toLocaleString('en-US',{timeZone:'America/New_York'})),u=new Date(new Date(t).toLocaleString('en-US',{timeZone:'UTC'}));return t+(u-w)}
+const dhms=ms=>{const s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60,x=s%60,p=n=>String(n).padStart(2,'0');return (d?d+'d ':'')+(d||h?h+'h ':'')+p(m)+'m '+p(x)+'s'};
+function tickTg(){const c=$('#tgCount');if(!c||!TGEV||!S)return;const now=Date.now(),end=nyDayEnd(TGEV.to);
+  if(now>=end){renderTg();return}c.textContent=dhms(end-now);const n=$('#tgNext');if(n)n.textContent=dhms(nyDayEnd(S.day)-now)}
+setInterval(tickTg,1000);
 function renderTg(){const b=$('#tgBox');if(!b||!S)return;const on=!!(TGEV&&S.day&&S.day>=TGEV.from&&S.day<=TGEV.to);
   b.hidden=!on&&!S.tg;if(b.hidden)return;const got=S.tgDay===S.day,last=on&&TGEV.to===S.day;
-  setH(b,`<div class="wrap tgin"><div><p class="lbl">${on?'Thanksgiving event':'Thanksgiving packs'}</p><h2>Thanksgiving packs</h2>
+  setH(b,`<div class="wrap tgin"><div><p class="lbl">${on?'Thanksgiving event':'Thanksgiving packs'}</p><h2>Thanksgiving packs</h2>${on?`<p class="tgcd">Ends in <b id="tgCount">${dhms(nyDayEnd(TGEV.to)-Date.now())}</b></p>${got&&!last?`<p class="tgnx">Next free pack in <span id="tgNext">${dhms(nyDayEnd(S.day)-Date.now())}</span></p>`:''}`:''}
     <p>Much better luck: Mythic 5%, Legendary 15%, APEX 1 in 200, Honorable Mention 2%, holo 10%.${on?` One free pack every day${last?', and today is the last day!':' until Sunday.'}`:' The event is over, but your packs stay.'}</p></div>
     <div class="row">${on?`<button class="btn tg" data-act="tgClaim"${got||busy?' disabled':''}>${got?'Claimed today ✓':'Claim today\'s free pack'}</button>`:''}<button class="btn hot tgopen" data-act="openTg" id="tgOpen"${S.tg<1||busy?' disabled':''}>Open Thanksgiving pack (${S.tg})</button></div></div>`)}
 function renderHome(){renderTg();$('#hp').textContent=S.packs;$('#openBtn').disabled=S.packs<1||busy;$('#openBtn').textContent=HOLOPK()?'Open Holo pack':'Open pack';$('#openBtn').classList.toggle('holopk',HOLOPK());$('#holoInfo').hidden=!HOLOPK();$('#ndBtn').textContent=`Open No-Dupe pack (${S.nd})`;$('#ndBtn').disabled=S.nd<1||busy;
