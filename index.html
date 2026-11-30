@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<meta name="dg-version" content="0310f79f8380">
+<meta name="dg-version" content="0223fd579025">
 <title>Demon Gacha</title>
 <style>
 @font-face{font-family:"Lilita One";src:url(fonts/lilita-one-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -103,6 +103,17 @@ nav a.on,nav a:hover{background:var(--panel2);color:var(--ink)}
 .card.tilt::before{opacity:1}
 .insp{position:fixed;inset:0;z-index:70;background:#070204f2;display:grid;place-items:center;padding:16px}
 .insp[hidden]{display:none}
+.insp{overflow-y:auto}
+.iwrap{display:flex;align-items:center;justify-content:center;gap:10px 22px;flex-wrap:wrap}
+.insp.hasc .stage{width:min(92vw,470px);height:min(60vh,520px)}
+.icopies{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:min(92vw,300px)}
+.icopies[hidden]{display:none}
+.icopies h3{margin:0;font:22px/1.1 "Lilita One",sans-serif;color:var(--lime)}
+.icopies .note{margin:0;text-align:center}
+.icopies .cc{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.icopies .cc .card{width:90px;padding:6px;border-radius:9px}
+.icopies .more{background:#ffffff14;border:1px solid #ffffff2a;border-radius:999px;padding:6px 14px;font-weight:700}
+@media(max-width:700px){.insp.hasc .stage{height:min(46vh,420px)}.insp.hasc .icard{width:min(52vw,260px)}.icopies .cc .card{width:62px;padding:4px}}
 .stage{perspective:1300px;display:grid;place-items:center;width:min(92vw,560px);height:min(68vh,560px);touch-action:none;cursor:grab}
 .stage:active{cursor:grabbing}
 .icard{position:relative;width:min(66vw,330px);aspect-ratio:3/4;transform-style:preserve-3d}
@@ -659,7 +670,7 @@ html{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-t
 </div></div>
 <div id="insp" class="insp" hidden role="dialog" aria-label="Inspect card">
   <div style="text-align:center">
-    <div class="stage" id="stage"><div class="icard" id="icard"><div class="iface ifront" id="ifront"></div><div class="iface iback" id="iback"></div></div></div>
+    <div class="iwrap"><div class="stage" id="stage"><div class="icard" id="icard"><div class="iface ifront" id="ifront"></div><div class="iface iback" id="iback"></div></div></div><div class="icopies" id="icopies" hidden></div></div>
     <p class="note">Drag to turn it around · <span class="tip-mouse">double-click to flip · Esc to close</span><span class="tip-touch">double-tap to flip</span></p>
     <div class="row" style="justify-content:center"><button class="btn ghost" data-act="iflip">Flip</button><button class="btn ghost" data-act="ireset">Reset</button><button class="btn" data-act="iclose">Close</button></div>
   </div>
@@ -678,8 +689,8 @@ html{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-t
 <div id="toasts" aria-live="polite"></div>
 
 
-<script src="config.js?v=0310f79f8380"></script>
-<script src="vendor/supabase.js?v=0310f79f8380"></script>
-<script src="game.js?v=0310f79f8380"></script>
+<script src="config.js?v=0223fd579025"></script>
+<script src="vendor/supabase.js?v=0223fd579025"></script>
+<script src="game.js?v=0223fd579025"></script>
 </body>
 </html>

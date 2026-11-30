@@ -298,8 +298,12 @@ function applyI(){const ic=$('#icard');ic.style.transform=`rotateX(${IR.rx}deg) 
 function inspect(n,h,miss){const c=BY[n];if(!c)return;const R=RAR[c.r],o=S.cards[n]||0,sc=c.r===7?['','Top 5 (unrated extreme)']:GONE(c)?['',CUT(c)?'Removed from the game':'Removed from the list']:c.hm?['','SBE (Should Be Extreme)']:SEC(c.p);
   $('#icard').style.setProperty('--rc',R.c);$('#ifront').innerHTML=card(c,h,miss)+'<div class="glare"></div>';
   $('#iback').style.setProperty('--rc',R.c);$('#iback').innerHTML=`<img src="face.png" alt=""><h3>${esc(n)}</h3><dl><dt>Position</dt><dd>${c.r===7?'Unrated extreme (not on AREDL yet)':CUT(c)?'Removed from the game (no longer in packs)':GONE(c)?'Removed from AREDL (no longer ranked)':c.hm?c.rate+' (in-game rating)':'#'+c.p+' on AREDL'}</dd><dt>Rarity</dt><dd style="color:${R.c}">${h?'Holo ':''}${R.k==='HM'?'Honorable Mention':R.k}</dd><dt>Section</dt><dd>${sc[1]}</dd><dt>${o?'Got':'Status'}</dt><dd>${o?(S.when[n]?ft(S.when[n]):'Before timestamps'):'Not in your collection'}</dd><dt>Points</dt><dd>${cpts(c,h)}${h?' (holo double)':''}</dd><dt>Crafting</dt><dd>${R.cr} shards</dd></dl>`;
-  Object.assign(IR,{rx:-6,ry:-18,vx:0,vy:0});$('#icard').classList.remove('anim');applyI();$('#insp').hidden=false;
+  showCopies(c,miss);Object.assign(IR,{rx:-6,ry:-18,vx:0,vy:0});$('#icard').classList.remove('anim');applyI();$('#insp').hidden=false;
   cancelAnimationFrame(IR.raf);let t0=performance.now();const intro=now=>{const k=Math.min(1,(now-t0)/700);IR.ry=-18+18*(1-Math.pow(1-k,3));applyI();if(k<1&&!IR.drag)IR.raf=requestAnimationFrame(intro)};IR.raf=requestAnimationFrame(intro)}
+/* copies beside the inspected card: up to 5 extra copies, then "And N more" (extra copies are plain; the holo stays on the main one) */
+function showCopies(c,miss){const n=miss?0:(S.copies&&S.copies[c.n])||0,box=$('#icopies'),x=n-1;$('#insp').classList.toggle('hasc',n>1);
+  if(n<2){box.hidden=true;box.innerHTML='';return}
+  box.innerHTML=`<h3>x${n}</h3><p class="note">You have ${n} copies of this card</p><div class="cc">${Array.from({length:Math.min(x,5)},()=>card(c,false)).join('')}</div>${x>5?`<div class="more">And ${fmt(x-5)} more</div>`:''}`;box.hidden=false}
 function closeInsp(){$('#insp').hidden=true;cancelAnimationFrame(IR.raf)}
 function turnI(dy){const ic=$('#icard');ic.classList.add('anim');IR.ry+=dy;applyI();setTimeout(()=>ic.classList.remove('anim'),620)}
 const stage=$('#stage');
