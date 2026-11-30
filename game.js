@@ -4,7 +4,7 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RAR=[{k:'Common',c:'#a7b0ba',sh:5,cr:40},{k:'Rare',c:'#3da5ff',sh:10,cr:100},{k:'Epic',c:'#b45cff',sh:25,cr:250},{k:'Legendary',c:'#ffc23d',sh:60,cr:600},{k:'Mythic',c:'#ff3355',sh:150,cr:1500},{k:'HM',c:'#3df2ff',sh:100,cr:1000},{k:'APEX',c:'#ff4fd8',sh:300,cr:5000},{k:'IME',c:'#ffd76a',sh:300,cr:5000}];
-const CAP=10,HOLO=.04,RUN_CAP=6,HL_CAP=5,SHOP=100,STREAK=[1,1,2,2,3,3,15],MAXL=10;
+const CAP=10,HOLO=.04,HL_CAP=5,SHOP=100,STREAK=[1,1,2,2,3,3,15],MAXL=10;
 const QDEF={open4:{t:'Open 4 packs',goal:4,rw:1},open10:{t:'Open 10 packs',goal:10,rw:2},open20:{t:'Open 20 packs',goal:20,rw:3},epic:{t:'Pull an Epic or better',goal:1,rw:1},leg:{t:'Pull a Legendary or better',goal:1,rw:2},myth:{t:'Pull a Mythic or better',goal:1,rw:3},run:{t:'Survive 20 seconds in Practice Run',goal:1,rw:1},run45:{t:'Survive 45 seconds in Practice Run',goal:1,rw:2},hl:{t:'Get 5 in a row in Harder or Easier',goal:1,rw:1},hl10:{t:'Get 10 in a row in Harder or Easier',goal:1,rw:2},shard:{t:'Earn 50 shards from packs',goal:50,rw:1},shard200:{t:'Earn 200 shards',goal:200,rw:2},holo:{t:'Pull a holo card',goal:1,rw:2},holo3:{t:'Pull 3 holo cards',goal:3,rw:3},nd:{t:'Open a No-Dupe pack',goal:1,rw:1},craft:{t:'Craft a card with shards',goal:1,rw:1}};
 const QD=QDEF;
 const TINT=['grayscale(1) brightness(1.15)','hue-rotate(220deg) saturate(1.2)','hue-rotate(275deg) saturate(1.1)','hue-rotate(42deg) saturate(1.4) brightness(1.15)','drop-shadow(0 0 8px #ff3355)','hue-rotate(175deg) saturate(1.3) drop-shadow(0 0 8px #3df2ff)','hue-rotate(300deg) saturate(1.6) drop-shadow(0 0 10px #ff4fd8)','sepia(1) saturate(4) hue-rotate(5deg) brightness(1.15) drop-shadow(0 0 10px #ffd76a)'];
@@ -117,12 +117,19 @@ function renderHome(){renderTg();$('#hp').textContent=S.packs;$('#openBtn').disa
   const can=S.last!==S.day,next=can?(S.last===dayMinus1(S.day)?S.streak+1:1):S.streak,cy=Math.max(1,next)-1;
   $('#streakBox').innerHTML=`<h2>Login streak</h2><p>${can?`Day ${next} is ready. Miss a day and the streak starts over.`:`Day ${S.streak} claimed. Come back tomorrow for ${STREAK[S.streak%7]} more.`}</p><div class="days">${STREAK.map((r,i)=>`<span class="${i<cy%7||(!can&&i===cy%7)?'past':''}${can&&i===cy%7?' now':''}${i===6?' wk':''}">Day ${i+1}<b>${r}</b>${i===6?'<small>week bonus</small>':''}</span>`).join('')}</div>${can?`<button class="btn lime" data-act="login">Claim ${STREAK[(next-1)%7]} pack${STREAK[(next-1)%7]>1?'s':''}</button>`:''}`;
   $('#qList').innerHTML=S.quests.map((q,i)=>{const d=QD[q.id];if(!d)return'';const ok=q.p>=d.goal;return `<div class="q"><div><b>${d.t}</b><div class="bar sm"><i style="width:${q.p/d.goal*100}%"></i></div><small>${Math.floor(q.p)} / ${d.goal} · ${d.rw} pack${d.rw>1?'s':''}</small></div>${q.c?'<span class="done">Claimed</span>':`<button class="btn lime" data-act="quest" data-i="${i}"${ok?'':' disabled'}>Claim</button>`}</div>`}).join('')+'<p class="note">New quests every midnight (Eastern time).</p>';
-  const u=uniq();$('#stats').innerHTML=[[(u/LIST.length*100).toFixed(2)+'%',`Complete (${u} / ${LIST.length})`],[holos(),'Holo cards'],[S.opened,'Packs opened'],[S.shards,'Shards'],[Number(S.best.run).toFixed(1)+'s','Best Practice Run'],[S.best.hl,'Best Harder or Easier streak']].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');renderRare();renderRecent();renderTop();renderFeed();renderInvite();renderLuck()}
+  const u=uniq();$('#stats').innerHTML=[[(u/LIST.length*100).toFixed(2)+'%',`Complete (${u} / ${LIST.length})`],[holos(),'Holo cards'],[S.opened,'Packs opened'],[S.shards,'Shards'],[Object.keys(ME.ach||{}).length,'Achievements'],[S.best.hl,'Best Harder or Easier streak']].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');renderRare();renderRecent();renderTop();renderFeed();renderInvite();renderLuck()}
 let MS=[];
+/* achievements: rarer ones give more packs */
+let ACH=[];const ACHF={v:'todo'};
+async function loadAch(){try{ACH=await rpc('dg_my_achievements')||[]}catch(e){ACH=[]}if(cur==='earn')renderAch()}
+function renderAch(){const box=$('#ach');if(!box)return;const done=ACH.filter(x=>x.claimed).length,ready=ACH.filter(x=>x.ok&&!x.claimed);
+  $('#achCount').textContent=ACH.length?`${done} / ${ACH.length} unlocked`:'';const all=$('#achAll');all.hidden=ready.length<2;all.textContent=`Claim all (+${fmt(ready.reduce((a,x)=>a+x.rw,0))} packs)`;
+  const f=ACHF.v,list=ACH.filter(x=>f==='all'||(f==='done'?x.claimed:!x.claimed)).slice().sort((a,b)=>(b.ok&&!b.claimed)-(a.ok&&!a.claimed)||(f==='done'?b.r-a.r:(b.p/b.g)-(a.p/a.g))||a.r-b.r);
+  setH(box,list.map(x=>{const R=RAR[x.r],pc=Math.min(1,x.p/x.g);return `<div class="ach${x.claimed?' got':x.ok?' ready':''}" style="--rc:${R.c}"><div class="atop"><span class="arar">${R.k}</span><span class="arw">+${x.rw} pack${x.rw>1?'s':''}</span></div><b>${esc(x.t)}</b>${x.claimed?'<span class="done">✓ Unlocked</span>':`${x.g>1?`<div class="bar sm"><i style="width:${pc*100}%"></i></div><small>${fmt(x.p)} / ${fmt(x.g)}</small>`:''}${x.ok?`<button class="btn lime" data-act="ach" data-id="${esc(x.id)}">Claim</button>`:x.g>1?'':'<small>Not yet</small>'}`}</div>`}).join('')||`<p class="note">${f==='done'?'Nothing unlocked yet.':'You unlocked every achievement!'}</p>`)}
 async function loadMS(){try{MS=await rpc('dg_my_milestones')||[]}catch(e){MS=[]}if(cur==='earn')renderMS()}
 function renderMS(){$('#ms').innerHTML=MS.map(m=>`<div class="q"><div><b>${esc(m.t)}</b>${m.g?`<div class="bar sm"><i style="width:${Math.min(1,m.p/m.g)*100}%"></i></div><small>${Math.min(m.p,m.g)} / ${m.g} · ${m.rw} packs</small>`:`<br><small>${m.rw} packs</small>`}</div>${m.claimed?'<span class="done">Claimed</span>':`<button class="btn lime" data-act="ms" data-id="${esc(m.id)}"${m.ok?'':' disabled'}>Claim</button>`}</div>`).join('')}
-function renderEarn(){renderWheel();renderGP();$('#today').textContent=`Today: ${S.daily.run} / ${RUN_CAP} packs from Practice Run · ${S.daily.hl} / ${HL_CAP} from Harder or Easier · ${S.quests.filter(q=>q.c).length} / ${S.quests.length} quests claimed · ${gpToday()} / ${GP_CAP} from Guess the Position`;
-  $('#runInfo').textContent=`Best run ${Number(S.best.run).toFixed(1)}s · ${S.att} attempts total`;renderHL();
+function renderEarn(){renderWheel();renderGP();$('#today').textContent=`Today: ${S.daily.hl} / ${HL_CAP} from Harder or Easier · ${S.quests.filter(q=>q.c).length} / ${S.quests.length} quests claimed · ${gpToday()} / ${GP_CAP} from Guess the Position`;
+  renderHL();renderAch();
   $('#shop').innerHTML=`<p>Duplicates stack as extra copies (x2, x3 …) and still give shards: Commons give 5, Mythics 150, holos double. <b>No-Dupe packs</b> only give cards you don't have yet, and each new card also gives half those shards.</p><p style="font:40px/1 'Lilita One'">${S.shards} <small style="font:16px Rubik;color:var(--mute)">shards</small></p><div class="row"><button class="btn lime" data-act="buy"${S.shards<SHOP?' disabled':''}>Buy 1 pack · ${SHOP}</button><button class="btn lime nd" data-act="buyNd"${S.shards<300?' disabled':''}>Buy 1 No-Dupe pack · 300</button>${S.auto?'':`<button class="btn lime" data-act="buyAuto"${S.shards<1000?' disabled':''}>Unlock auto-open · 1,000</button>`}<a class="btn ghost" href="#collection" style="text-decoration:none;display:inline-flex;align-items:center">Craft a card</a></div>`;
   renderMS()}
 const COL={q:'',r:'all',s:'all',l:'all',lim:120};
@@ -205,7 +212,7 @@ document.addEventListener('submit',e=>{if(e.target&&e.target.id==='gpForm'){e.pr
 const RNAME=c=>c.r===5?'Honorable Mention':RAR[c.r].k;
 function exportRows(){return LIST.concat(HMS.filter(c=>S.cards[c.n])).map(c=>{const o=S.cards[c.n]||0;return{pos:c.hm?null:c.p,name:c.n,rarity:RNAME(c),section:c.hm?(GONE(c)?'Removed':'Special'):SEC(c.p)[1],owned:!!o,holo:o===2,got:o&&S.when[c.n]?new Date(S.when[c.n]).toISOString():null}})}
 function exportJSON(){const rows=exportRows();return JSON.stringify({game:'Demon Gacha',exported:new Date().toISOString(),player:S.name,
-  stats:{demons_owned:uniq(),demons_on_list:LIST.length,holo:holos(),packs:S.packs,no_dupe_packs:S.nd,thanksgiving_packs:S.tg,shards:S.shards,packs_opened:S.opened,login_streak:S.streak,best_practice_run:S.best.run,best_harder_easier:S.best.hl,pulls:S.pulls},
+  stats:{demons_owned:uniq(),demons_on_list:LIST.length,holo:holos(),packs:S.packs,no_dupe_packs:S.nd,thanksgiving_packs:S.tg,shards:S.shards,packs_opened:S.opened,login_streak:S.streak,achievements:Object.keys(ME.ach||{}).length,best_harder_easier:S.best.hl,pulls:S.pulls},
   cards:rows.filter(r=>r.owned).map(({owned,...r})=>r),history:S.log.map(e=>({time:new Date(e.t).toISOString(),type:e.src,cards:(e.c||[]).map(([n,h,tag])=>({name:n,holo:!!h,result:tag}))}))},null,2)}
 function exportCSV(){const q=v=>v==null?'':/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v);
   return ['Position,Name,Rarity,Section,Owned,Holo,Got at'].concat(exportRows().map(r=>[r.pos,r.name,r.rarity,r.section,r.owned?'yes':'no',r.holo?'yes':'no',r.got].map(q).join(','))).join('\r\n')}
@@ -222,38 +229,7 @@ function renderHL(){if(!HL.a){$('#hl').innerHTML='<p class="note">Loading a ques
   $('#hl').innerHTML=`<div class="hl">${btn(HL.a,0)}<span class="vs">or</span>${btn(HL.b,1)}</div><p class="note">Streak <b style="color:var(--ink)">${HL.st}</b> · best ${S.best.hl} · ${S.daily.hl} / ${HL_CAP} packs today</p>`}
 async function hlPick(w){if(HL.lock)return;HL.lock=true;renderHL();try{const r=await rpc('dg_hl_pick',{p_side:w});HL.res={w,ok:r.ok,pa:r.pa,pb:r.pb};HL.st=r.st;if(r.got)toast(`+1 pack · ${r.st} in a row`);await refresh()}catch(e){toast(errText(e))}renderHL();setTimeout(hlNew,1100)}
 
-/* ---------- Practice Run (the server times each run) ---------- */
-const cv=$('#run'),cx=cv.getContext('2d'),GH=240,GR=196,PX=90,SZ=30;
-const G={on:false,t:0,y:GR-SZ,vy:0,ang:0,obs:[],gap:0,hold:false,raf:0,last:0,dead:0,msg:(window.matchMedia&&matchMedia('(hover: none)').matches)?'Tap to start':'Click or press Space to start',bg:0,startP:null};
-function size(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;if(!r.width)return;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);drawG()}
-const roRun=new ResizeObserver(size);roRun.observe(cv);
-const GW=()=>cv.width/(cv.height/GH);
-function start(){if(performance.now()-G.dead<450)return;G.startP=rpc('dg_run_start').catch(()=>{});Object.assign(G,{on:true,t:0,y:GR-SZ,vy:0,ang:0,obs:[],gap:0});G.last=performance.now();cancelAnimationFrame(G.raf);G.raf=requestAnimationFrame(loop)}
-function loop(now){const dt=Math.min(.033,(now-G.last)/1000);G.last=now;step(dt);drawG();if(G.on)G.raf=requestAnimationFrame(loop)}
-function step(dt){G.t+=dt;const v=Math.min(560,330+G.t*6),w=GW();G.bg=(G.bg+v*dt*.3)%60;
-  if(G.y>=GR-SZ-.5&&G.hold)G.vy=-820;G.vy+=2600*dt;G.y+=G.vy*dt;
-  if(G.y>=GR-SZ){G.y=GR-SZ;G.vy=0;G.ang=Math.round(G.ang/(Math.PI/2))*Math.PI/2}else G.ang+=5*dt;
-  for(const o of G.obs)o.x-=v*dt;G.obs=G.obs.filter(o=>o.x+o.n*30>-40);
-  const lastO=G.obs[G.obs.length-1];if(G.t>1.2&&(!lastO||lastO.x<w-G.gap)){const n=G.t<8?1+(Math.random()<.35):1+(Math.random()*3|0);G.obs.push({x:w+10,n});G.gap=v*(.85+Math.random()*.9)+n*30}
-  const pl=PX+5,pr=PX+SZ-5,pb=G.y+SZ-3;for(const o of G.obs)for(let i=0;i<o.n;i++){const sx=o.x+i*30;if(pr>sx+9&&pl<sx+21&&pb>GR-20)return die()}}
-async function die(){G.on=false;G.hold=false;G.dead=performance.now();const t=G.t;G.msg=`${t.toFixed(1)}s · checking…`;drawG();
-  try{await G.startP;const r=await rpc('dg_run_end',{p_secs:t});const tier=r.tier||0,got=r.got||0;
-    G.msg=`${Number(r.t).toFixed(1)}s`+(got?` · +${got} pack${got>1?'s':''}`:tier?' · daily run packs maxed':'');if(got)toast(`+${got} pack${got>1?'s':''} · Practice Run`);await refresh()}
-  catch(e){G.msg=`${t.toFixed(1)}s`;toast(errText(e))}drawG()}
-function fitFont(face,size,txt,max){cx.font=`${size}px ${face}`;const m=cx.measureText(txt).width;if(m>max)cx.font=`${Math.max(10,size*max/m)}px ${face}`}
-function drawG(){const k=cv.height/GH,w=GW();if(!k)return;cx.setTransform(k,0,0,k,0,0);const g=cx.createLinearGradient(0,0,0,GH);g.addColorStop(0,'#4a0a2a');g.addColorStop(1,'#14061a');cx.fillStyle=g;cx.fillRect(0,0,w,GH);
-  cx.strokeStyle='#ffffff10';cx.lineWidth=1;for(let x=-G.bg;x<w;x+=60)for(let y=10;y<GR;y+=60)cx.strokeRect(x,y,50,50);
-  cx.fillStyle='#1a0710';cx.fillRect(0,GR,w,GH-GR);cx.fillStyle='#ff3b3b';cx.fillRect(0,GR,w,3);
-  for(const o of G.obs)for(let i=0;i<o.n;i++){const sx=o.x+i*30;cx.beginPath();cx.moveTo(sx,GR);cx.lineTo(sx+15,GR-30);cx.lineTo(sx+30,GR);cx.closePath();cx.fillStyle='#000';cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2;cx.stroke()}
-  cx.save();cx.translate(PX+SZ/2,G.y+SZ/2);cx.rotate(G.ang);cx.fillStyle='#8cff3a';cx.fillRect(-15,-15,30,30);cx.strokeStyle='#000';cx.lineWidth=3;cx.strokeRect(-15,-15,30,30);cx.fillStyle='#3df2ff';cx.fillRect(-7,-7,14,14);cx.strokeRect(-7,-7,14,14);cx.restore();
-  const fs=Math.max(1,Math.min(1.6,1.25*GH/(cv.clientHeight||GH)));cx.textAlign='left';cx.fillStyle='#fff';cx.font=`${22*fs}px "Lilita One",sans-serif`;
-  if(G.on){const nx=G.t<15?15:G.t<30?30:G.t<60?60:0;cx.fillText(G.t.toFixed(1)+'s',14,10+22*fs);if(nx){cx.font=`${14*fs}px Rubik,sans-serif`;cx.fillStyle='#ffc9c9';cx.fillText(`next pack at ${nx}s`,14,18+36*fs)}}
-  else{cx.fillStyle='#0009';cx.fillRect(0,0,w,GR);cx.textAlign='center';cx.fillStyle='#fff';fitFont(`"Lilita One",sans-serif`,24*fs,G.msg,w-28);cx.fillText(G.msg,w/2,GR/2-6*fs);cx.font=`${15*fs}px Rubik,sans-serif`;cx.fillStyle='#ffc9c9';const sub=S&&S.att?((window.matchMedia&&matchMedia('(hover: none)').matches)?'Tap to go again':'Tap or press Space to go again'):'Hold to keep jumping';fitFont('Rubik,sans-serif',15*fs,sub,w-28);cx.fillText(sub,w/2,GR/2+22*fs)}}
-cv.addEventListener('pointerdown',e=>{e.preventDefault();if(!G.on)start();G.hold=true});
-['pointerup','pointerleave','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{G.hold=false}));
-document.addEventListener('keydown',e=>{if(!$('#banner').hidden&&(e.key==='Escape'||e.key==='Enter'||e.key===' ')){e.preventDefault();closeBanner();return}if(e.key==='Escape'&&!$('#insp').hidden){closeInsp();return}if(e.key==='Escape'&&!$('#spin').hidden){skipSpin();return}if(e.key==='Escape'&&!$('#sell').hidden){$('#sell').hidden=true;return}if(e.key==='Escape'&&!$('#acc').hidden&&!S.needs){$('#acc').hidden=true;return}if(e.key==='Escape'&&!$('#rev').hidden){$('#rev').hidden=true;return}
-  if(cur!=='earn'||!(e.code==='Space'||e.code==='ArrowUp')||e.target.closest('input,textarea,select,button,summary,a'))return;e.preventDefault();if(!G.on&&!e.repeat)start();G.hold=true});
-document.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowUp')G.hold=false});
+document.addEventListener('keydown',e=>{if(!$('#banner').hidden&&(e.key==='Escape'||e.key==='Enter'||e.key===' ')){e.preventDefault();closeBanner();return}if(e.key==='Escape'&&!$('#insp').hidden){closeInsp();return}if(e.key==='Escape'&&!$('#spin').hidden){skipSpin();return}if(e.key==='Escape'&&!$('#sell').hidden){$('#sell').hidden=true;return}if(e.key==='Escape'&&!$('#acc').hidden&&!S.needs){$('#acc').hidden=true;return}if(e.key==='Escape'&&!$('#rev').hidden){$('#rev').hidden=true;return}});
 /* phone Back button (the Android app calls this): close the top pop-up, then go back to Home */
 window.dgBack=()=>{if(closeBanner())return true;if(!$('#spin').hidden){skipSpin();return true}if(!$('#insp').hidden){closeInsp();return true}
   for(const id of ['sell','acc','rev'])if(!$('#'+id).hidden){if(id==='acc'&&S&&S.needs)return true;$('#'+id).hidden=true;return true}
@@ -441,6 +417,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   else if(a==='login')act('dg_claim_login',{},rw=>toast(rw>=15?`+${rw} packs · Full week! 10-pack bonus included`:`+${rw} pack${rw>1?'s':''} · Day ${S.last===dayMinus1(S.day)?S.streak+1:1} streak`));
   else if(a==='quest')act('dg_claim_quest',{i:+b.dataset.i},rw=>toast(`+${rw} pack${rw>1?'s':''} · Quest done`));
   else if(a==='ms')act('dg_claim_ms',{p_id:b.dataset.id},rw=>toast(`+${rw} packs · Milestone`)).then(loadMS);
+  else if(a==='ach')act('dg_claim_ach',{p_id:b.dataset.id},rw=>toast(`+${rw} pack${rw>1?'s':''} · Achievement`)).then(loadAch);
+  else if(a==='achAll')act('dg_claim_ach',{p_id:null},rw=>toast(`+${rw} packs · Achievements`)).then(loadAch);
   else if(a==='buy')act('dg_buy_pack',{},()=>toast('+1 pack · Bought with shards'));
   else if(a==='buyNd')act('dg_buy_nodupe',{},()=>toast('+1 No-Dupe pack · Bought with shards'));
   else if(a==='craft')act('dg_craft',{p_name:b.dataset.n},()=>toast(`Crafted ${b.dataset.n}`));
@@ -469,6 +447,7 @@ $('#fq').addEventListener('input',e=>{COL.q=e.target.value;COL.lim=120;renderCol
 $('#fr').addEventListener('change',e=>{COL.r=e.target.value;COL.lim=120;renderCol()});
 $('#fl').addEventListener('change',e=>{COL.l=e.target.value;COL.lim=120;renderCol()});
 $('#fs').addEventListener('change',e=>{COL.s=e.target.value;COL.lim=120;renderCol()});
+$('#achF').addEventListener('change',e=>{ACHF.v=e.target.value;renderAch()});
 
 /* ---------- jumpscare (owner-only button; every player online sees it within a few seconds) ---------- */
 let jsSeen=null,jsAt=0;
@@ -517,7 +496,7 @@ document.addEventListener('submit',async e=>{if(e.target&&e.target.id==='clChatF
 /* ---------- routing ---------- */
 const VIEWS=['home','earn','collection','market','trades','clans','leaderboard','admin'];
 function route(){if(!S)return;let v=location.hash.slice(1);if(!VIEWS.includes(v)||(v==='admin'&&!S.admin))v='home';cur=v;$$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);$$('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
-  if(v!=='earn'&&G.on){G.on=false;G.msg='Run stopped'}if(v==='earn'){requestAnimationFrame(size);loadMS();if(!HL.a)hlNew();if(!GP.name&&!GP.res)gpNew()}
+  if(v==='earn'){loadMS();loadAch();if(!HL.a)hlNew();if(!GP.name&&!GP.res)gpNew()}
   if(v==='home')loadFeed();if(v==='market')loadMarket();if(v==='trades'){loadTrades();loadTradePlayers()}if(v==='leaderboard')loadLB();if(v==='clans')loadClans();if(v==='admin'&&adminLoaded){loadPlayers();checkNames()}render();refresh().catch(()=>{})}
 addEventListener('hashchange',route);
 setInterval(()=>{if(!S)return;if(nextAt&&Date.now()>=nextAt){nextAt=null;refresh().catch(()=>{})}if(cur==='home'){renderHome();if(Date.now()-feedAt>30000)loadFeed()}},1000);
@@ -639,7 +618,7 @@ async function checkUpdate(){if(!HOSTED&&location.protocol!=='file:')return;
   try{const r=await fetch((HOSTED?'':GAME_URL)+'version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j&&j.app==='demon-gacha'&&j.v&&(j.v!==MYVER||!HOSTED))newVer=j.v}catch(e){}}
 function applyUpdate(){if(!newVer||busy)return;if(['rev','spin','banner','insp','sell','acc'].some(id=>!$('#'+id).hidden))return;
-  if(cur==='trades'&&(TB.give.length||TB.want.length))return;if(cur==='earn'&&typeof G!=='undefined'&&G.on)return;
+  if(cur==='trades'&&(TB.give.length||TB.want.length))return;
   const v=newVer;newVer=null;toast('Updating to the newest version…');
   setTimeout(()=>location.replace((HOSTED?location.pathname:GAME_URL)+'?v='+encodeURIComponent(v)+(MINI?'&mini=1':'')+location.hash),1200)}
 setTimeout(checkUpdate,8000);setInterval(checkUpdate,4*60*1000);setInterval(applyUpdate,5000);

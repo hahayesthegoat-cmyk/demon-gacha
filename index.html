@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<meta name="dg-version" content="0223fd579025">
+<meta name="dg-version" content="bb8aa9b8e437">
 <title>Demon Gacha</title>
 <style>
 @font-face{font-family:"Lilita One";src:url(fonts/lilita-one-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -65,6 +65,15 @@ nav a.on,nav a:hover{background:var(--panel2);color:var(--ink)}
 .packart{display:grid;place-items:center}
 .packart svg{width:min(100%,300px);height:auto;filter:drop-shadow(0 24px 30px #000a);animation:float 4s ease-in-out infinite}
 @keyframes float{50%{transform:translateY(-10px) rotate(-1.5deg)}}
+.achhead{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}.achhead h2{margin:0}.achhead select{width:auto}
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;margin-top:12px}
+.ach{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--rc);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.ach .atop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ach .arar{color:var(--rc);font:13px/1 "Lilita One",sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.ach .arw{font-size:13px;color:var(--mute);font-weight:700}
+.ach .bar.sm i{background:var(--rc)}.ach b{font-size:15px}.ach small{color:var(--mute)}.ach .bar.sm{margin:4px 0 0}.ach .btn{margin-top:6px;align-self:flex-start;padding:7px 16px}
+.ach.ready{box-shadow:0 0 0 1px var(--rc),0 0 18px color-mix(in srgb,var(--rc) 35%,transparent)}.ach.ready .arw{color:var(--lime)}
+.ach.got{opacity:.7}.ach .done{color:var(--lime);font-weight:700;font-size:13px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
 .note{color:var(--mute);font-size:14px;margin:8px 0 0}
@@ -456,10 +465,9 @@ html{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-t
     <h1>Earn more packs</h1>
     <p id="today" class="note" style="margin-bottom:18px"></p>
     <div class="panel" style="margin-bottom:18px">
-      <h2>Practice Run</h2>
-      <p>Hold or tap to jump, just like the cube. Survive 15s for 1 pack, 30s for 2, 60s for 3. Up to 6 packs a day.</p>
-      <div class="fig"><canvas id="run" aria-label="Jumping mini-game"></canvas></div>
-      <p class="note" id="runInfo"></p>
+      <div class="achhead"><h2>Achievements</h2><span id="achCount" class="note"></span><span style="flex:1"></span><select id="achF" aria-label="Show achievements"><option value="todo">To do</option><option value="done">Unlocked</option><option value="all">All</option></select><button class="btn lime" data-act="achAll" id="achAll" hidden>Claim all</button></div>
+      <p>The rarer the achievement, the more packs: Common 1 · Rare 2 · Epic 4 · Legendary 8 · Mythic 15 · APEX 30.</p>
+      <div id="ach" class="achs"></div>
     </div>
     <div class="grid2">
       <div class="panel"><h2>Harder or Easier</h2><p>Which demon sits higher on the list? Every 5 in a row is a pack, up to 5 a day.</p><div id="hl"></div></div>
@@ -689,8 +697,8 @@ html{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-t
 <div id="toasts" aria-live="polite"></div>
 
 
-<script src="config.js?v=0223fd579025"></script>
-<script src="vendor/supabase.js?v=0223fd579025"></script>
-<script src="game.js?v=0223fd579025"></script>
+<script src="config.js?v=bb8aa9b8e437"></script>
+<script src="vendor/supabase.js?v=bb8aa9b8e437"></script>
+<script src="game.js?v=bb8aa9b8e437"></script>
 </body>
 </html>
