@@ -40,7 +40,7 @@ async function loadDefs(){defsAt=Date.now();let all=[];for(let from=0;;from+=100
   LIST=[];HMS=[];BY={};TIER=[[],[],[],[],[],[],[],[]];
   for(const d of all){const c={n:d.name,p:d.pos||0,r:d.rarity,hm:d.hm,rate:d.rate};BY[c.n]=c;if(c.hm)HMS.push(c);else{LIST.push(c);TIER[c.r].push(c)}}
   LIST.sort((a,b)=>a.p-b.p);$$('#fr option[value="5"],#mr option[value="5"]').forEach(o=>o.hidden=o.disabled=!HMON());$('#allNames').innerHTML=HMS.concat(LIST).map(c=>`<option value="${esc(c.n)}">`).join('')}
-const myPts=()=>Object.entries(S.cards).reduce((a,[n,o])=>a+(BY[n]?cpts(BY[n],o===2):0),0);
+const myPts=()=>Object.entries(S.cards).reduce((a,[n,o])=>a+(BY[n]?PTS[BY[n].r]*((S.copies&&S.copies[n]||1)+(o===2?1:0)):0),0);
 const uniq=()=>LIST.reduce((a,c)=>a+(S.cards[c.n]?1:0),0),ALLOWN=()=>HOLO_ON&&LIST.length>0&&LIST.every(c=>S.cards[c.n]),holoPref=()=>ls('dg-holopk')!=='0',HOLOPK=()=>ALLOWN()&&holoPref(),holos=()=>LIST.reduce((a,c)=>a+(S.cards[c.n]===2?1:0),0);
 
 /* ---------- state from the server ---------- */
@@ -136,7 +136,7 @@ function renderCol(){const u=uniq(),N=LIST.length;$('#colHead').textContent=`${u
 let LB=null;
 async function loadLB(){try{LB=await rpc('dg_leaderboard')||[]}catch(e){$('#lbNote').textContent='The leaderboard is unavailable right now.';return}renderLB()}
 function renderLB(){const tb=$('#lb');if(!LB){tb.innerHTML='';$('#lbNote').textContent='Loading the leaderboard…';return}
-  tb.innerHTML=LB.map((r,i)=>`<tr class="${r.id===ME.id?'me':''}"><td class="n">${i+1}</td><td>${CTAG(r.tag,r.color)}${esc(r.username)}${r.id===ME.id?' (you)':''}${r.is_owner?OTAG:''}</td><td class="n"><b>${fmt(r.points)}</b></td><td class="n">${Number(r.unique_count)||0}</td><td class="n">${Number(r.holo_count)||0}</td><td class="n">${Number(r.opened)||0}</td><td class="n">${(L=>L&&L.n>=25?Math.round(L.pct)+'%':'–')(luckOf(r.pulls))}</td></tr>`).join('')||'<tr><td colspan="7">Nobody yet. Open a pack!</td></tr>';$('#lbNote').textContent='Ranked by card points: Common 1, Rare 3, Epic 8, Legendary 20, Mythic 60, APEX 250. Holos count double.'}
+  tb.innerHTML=LB.map((r,i)=>`<tr class="${r.id===ME.id?'me':''}"><td class="n">${i+1}</td><td>${CTAG(r.tag,r.color)}${esc(r.username)}${r.id===ME.id?' (you)':''}${r.is_owner?OTAG:''}</td><td class="n"><b>${fmt(r.points)}</b></td><td class="n">${Number(r.unique_count)||0}</td><td class="n">${Number(r.holo_count)||0}</td><td class="n">${Number(r.opened)||0}</td><td class="n">${(L=>L&&L.n>=25?Math.round(L.pct)+'%':'–')(luckOf(r.pulls))}</td></tr>`).join('')||'<tr><td colspan="7">Nobody yet. Open a pack!</td></tr>';$('#lbNote').textContent='Ranked by card points: Common 1, Rare 3, Epic 8, Legendary 20, Mythic 60, APEX 250. Every copy counts, and holos count double.'}
 
 function render(){if(!S)return;renderMini();$('#tBadge').hidden=!S.tin;$('#tBadge').textContent=S.tin;$('#cp').textContent=S.packs;$('#cs').textContent=S.shards;renderAcct();$('#adminLink').hidden=!S.admin;
   ({home:renderHome,earn:renderEarn,collection:renderCol,market:renderMarket,leaderboard:renderLB,admin:renderAdmin,trades:renderTrades,clans:renderClans})[cur]()}
@@ -483,7 +483,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkJumps
 let CL=null,MYC=null,clAt=0;
 async function loadClans(quiet){try{const [a,b]=await Promise.all([rpc('dg_clans'),rpc('dg_my_clan')]);CL=a||[];MYC=b||null;clAt=Date.now()}catch(e){if(!quiet)$('#clNote').textContent='Clans are unavailable right now.';return}if(cur==='clans')renderClans()}
 function renderClans(){if(!CL){$('#clNote').textContent='Loading clans…';return}const inClan=!!MYC,lead=inClan&&MYC.leader===MYC.me;
-  $('#clNote').textContent='Clans are ranked by the card points of all their members. Holos count double.';
+  $('#clNote').textContent='Clans are ranked by the card points of all their members. Every copy counts, and holos count double.';
   setH($('#clTable'),CL.map((c,i)=>`<tr class="${MYC&&MYC.id===c.id?'me':''}${i===0?' top1':''}"><td class="n">${i===0?'👑':i+1}</td><td><span class="ctag"${CCOL(c.color)}>[${esc(c.tag)}]</span> <b>${esc(c.name)}</b><small class="cl-lead">led by ${esc(c.leader||'nobody')}</small></td><td class="n">${c.members}</td><td class="n"><b>${fmt(c.points)}</b></td><td class="n">${fmt(c.demons)}</td><td class="n">${fmt(c.holos)}</td><td>${inClan?'':c.requested?`<button class="mini" data-act="clReq" data-id="${c.id}" data-on="0">Requested · cancel</button>`:`<button class="mini cta" data-act="clReq" data-id="${c.id}" data-on="1">Ask to join</button>`}</td></tr>`).join('')||'<tr><td colspan="7">No clans yet. Make the first one!</td></tr>');
   $('#clCreate').hidden=inClan;$('#clMine').hidden=!inClan;if(!inClan)return;
   const m=MYC,pct=Math.min(100,m.week_packs/m.goal*100);
