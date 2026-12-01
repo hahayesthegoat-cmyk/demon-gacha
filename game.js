@@ -429,7 +429,7 @@ const ADMIN={
 
 /* ---------- clicks ---------- */
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
-  if(a==='open')openPack(false);else if(a==='openAll')openAll();else if(a==='again')openPack(lastNd,lastTg);else if(a==='jsClose'){$('#jumpscare').hidden=true}else if(a==='expCsv')exportDo('csv');else if(a==='expJson')exportDo('json');else if(a==='expCopy')exportDo('copy');else if(a==='spin')spinWheel();else if(a==='gpNext')gpNew();else if(a==='openTg')openPack(false,true);else if(a==='tgClaim')act('dg_claim_tg',{},()=>toast('+1 Thanksgiving pack!'));else if(a==='openNd')openPack(true);else if(a==='flip')flip(b);else if(a==='revall')$$('#rgrid .fc').forEach(flip);else if(a==='close')$('#rev').hidden=true;
+  if(a==='clView'){CLV=CLV==='mine'?'board':'mine';renderClans();scrollTo(0,0)}else if(a==='open')openPack(false);else if(a==='openAll')openAll();else if(a==='again')openPack(lastNd,lastTg);else if(a==='jsClose'){$('#jumpscare').hidden=true}else if(a==='expCsv')exportDo('csv');else if(a==='expJson')exportDo('json');else if(a==='expCopy')exportDo('copy');else if(a==='spin')spinWheel();else if(a==='gpNext')gpNew();else if(a==='openTg')openPack(false,true);else if(a==='tgClaim')act('dg_claim_tg',{},()=>toast('+1 Thanksgiving pack!'));else if(a==='openNd')openPack(true);else if(a==='flip')flip(b);else if(a==='revall')$$('#rgrid .fc').forEach(flip);else if(a==='close')$('#rev').hidden=true;
   else if(a==='login')act('dg_claim_login',{},rw=>toast(rw>=15?`+${rw} packs · Full week! 10-pack bonus included`:`+${rw} pack${rw>1?'s':''} · Day ${S.last===dayMinus1(S.day)?S.streak+1:1} streak`));
   else if(a==='quest')act('dg_claim_quest',{i:+b.dataset.i},rw=>toast(`+${rw} pack${rw>1?'s':''} · Quest done`));
   else if(a==='ms')act('dg_claim_ms',{p_id:b.dataset.id},rw=>toast(`+${rw} packs · Milestone`)).then(loadMS);
@@ -482,11 +482,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkJumps
 
 /* ---------- clans ---------- */
 let CL=null,MYC=null,clAt=0;
+let CLV='board';
 async function loadClans(quiet){try{const [a,b]=await Promise.all([rpc('dg_clans'),rpc('dg_my_clan')]);CL=a||[];MYC=b||null;clAt=Date.now()}catch(e){if(!quiet)$('#clNote').textContent='Clans are unavailable right now.';return}if(cur==='clans')renderClans()}
 function renderClans(){if(!CL){$('#clNote').textContent='Loading clans…';return}const inClan=!!MYC,lead=inClan&&MYC.leader===MYC.me;
   $('#clNote').textContent='Clans are ranked by the card points of all their members. Every copy counts, and holos count double.';
   setH($('#clTable'),CL.map((c,i)=>`<tr class="${MYC&&MYC.id===c.id?'me':''}${i===0?' top1':''}"><td class="n">${i===0?'👑':i+1}</td><td><span class="ctag"${CCOL(c.color)}>[${esc(c.tag)}]</span> <b>${esc(c.name)}</b><small class="cl-lead">led by ${esc(c.leader||'nobody')}</small></td><td class="n">${c.members}</td><td class="n"><b>${fmt(c.points)}</b></td><td class="n">${fmt(c.demons)}</td><td class="n">${fmt(c.holos)}</td><td>${inClan?'':c.requested?`<button class="mini" data-act="clReq" data-id="${c.id}" data-on="0">Requested · cancel</button>`:`<button class="mini cta" data-act="clReq" data-id="${c.id}" data-on="1">Ask to join</button>`}</td></tr>`).join('')||'<tr><td colspan="7">No clans yet. Make the first one!</td></tr>');
-  $('#clCreate').hidden=inClan;$('#clMine').hidden=!inClan;if(!inClan)return;
+  const mine=CLV==='mine',sw=$('#clSwitch');sw.hidden=false;sw.innerHTML=mine?'← Clan leaderboard':inClan?`My clan <span class="ctag"${CCOL(MYC.color)}>[${esc(MYC.tag)}]</span>`:'Make a clan';sw.classList.toggle('ghost',mine);sw.classList.toggle('lime',!mine);
+  $('#clBoard').hidden=mine;$('#clNote').hidden=mine;$('#clCreate').hidden=inClan||!mine;$('#clMine').hidden=!inClan||!mine;if(!inClan)return;
   const m=MYC,pct=Math.min(100,m.week_packs/m.goal*100);
   setH($('#clHead'),`<h2><span class="ctag"${CCOL(m.color)}>[${esc(m.tag)}]</span> ${esc(m.name)}</h2><p class="note">${m.members.length} member${m.members.length>1?'s':''} · ${fmt(m.members.reduce((a,x)=>a+x.points,0))} points${lead?' · you lead this clan':''}</p>${lead?`<div class="row clcolor"><label for="clColor" style="margin:0">Tag colour</label><input type="color" id="clColor" value="${/^#[0-9a-f]{6}$/i.test(m.color||'')?m.color:'#ffb35c'}"><button class="mini cta" data-act="clColor">Save colour</button><button class="mini" data-act="clColorReset">Default</button></div>`:''}
     <div class="clgoal"><div class="row" style="justify-content:space-between"><b>Weekly clan goal</b><span>${fmt(m.week_packs)} / ${fmt(m.goal)} packs${m.week_paid?' · <b style="color:var(--lime)">done! +10 packs each</b>':''}</span></div><div class="bar"><i style="width:${pct}%"></i></div><small class="note">Open ${fmt(m.goal)} packs together this week (50 per member) and everyone gets 10 packs. Resets every Monday.</small></div>`);
@@ -497,13 +499,13 @@ function renderClans(){if(!CL){$('#clNote').textContent='Loading clans…';retur
   if(atEnd)box.scrollTop=box.scrollHeight;
   $('#clLeave').textContent=lead&&m.members.length>1?'Leave (leadership passes on)':'Leave clan';$('#clDisband').hidden=!lead}
 const CLAN={
-  async clMake(){const n=$('#clName').value.trim(),t=$('#clTag').value.trim(),o=$('#clMsg');try{await rpc('dg_clan_create',{p_name:n,p_tag:t});o.textContent='';toast(`Made [${t.toUpperCase()}] ${n}!`);await refresh();loadClans()}catch(e){o.textContent=errText(e)}},
+  async clMake(){const n=$('#clName').value.trim(),t=$('#clTag').value.trim(),o=$('#clMsg');try{await rpc('dg_clan_create',{p_name:n,p_tag:t});o.textContent='';toast(`Made [${t.toUpperCase()}] ${n}!`);CLV='mine';await refresh();loadClans()}catch(e){o.textContent=errText(e)}},
   clReq(b){act('dg_clan_request',{p_clan:+b.dataset.id,p_on:b.dataset.on==='1'},()=>{toast(b.dataset.on==='1'?'Request sent. The leader has to accept it.':'Request cancelled');loadClans()})},
   clAcc(b){act('dg_clan_respond',{p_user:b.dataset.id,p_accept:true},()=>{toast('Accepted');loadClans()})},
   clDec(b){act('dg_clan_respond',{p_user:b.dataset.id,p_accept:false},()=>loadClans())},
   clKick(b){arm(b,'kick'+b.dataset.id,()=>act('dg_clan_kick',{p_user:b.dataset.id},()=>{toast('Kicked');loadClans()}))},
-  clLeave(b){arm(b,'leave',()=>act('dg_clan_leave',{},()=>{toast('You left the clan');loadClans()}))},
-  clDisband(b){arm(b,'disband',()=>act('dg_clan_disband',{},()=>{toast('Clan disbanded');loadClans()}))},
+  clLeave(b){arm(b,'leave',()=>act('dg_clan_leave',{},()=>{toast('You left the clan');CLV='board';loadClans()}))},
+  clDisband(b){arm(b,'disband',()=>act('dg_clan_disband',{},()=>{toast('Clan disbanded');CLV='board';loadClans()}))},
   clColor(){act('dg_clan_color',{p_color:$('#clColor').value},()=>{toast('Tag colour saved');loadClans()})},
   clColorReset(){act('dg_clan_color',{p_color:''},()=>{toast('Tag colour reset');loadClans()})},
   clDel(b){act('dg_clan_chat_delete',{p_id:+b.dataset.id},()=>loadClans(true))}};
@@ -513,9 +515,9 @@ document.addEventListener('submit',async e=>{if(e.target&&e.target.id==='clChatF
 
 /* ---------- routing ---------- */
 const VIEWS=['home','earn','collection','market','trades','clans','leaderboard','admin'];
-function route(){if(!S)return;let v=location.hash.slice(1);if(!VIEWS.includes(v)||(v==='admin'&&!S.admin))v='home';cur=v;$$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);$$('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
+function route(){if(!S)return;let v=location.hash.slice(1);if(!VIEWS.includes(v)||(v==='admin'&&!S.admin))v='home';const prevV=cur;cur=v;$$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);$$('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
   if(v==='earn'){loadMS();loadAch();if(!HL.a)hlNew();if(!GP.name&&!GP.res)gpNew()}
-  if(v==='home')loadFeed();if(v==='market')loadMarket();if(v==='trades'){loadTrades();loadTradePlayers()}if(v==='leaderboard')loadLB();if(v==='clans')loadClans();if(v==='admin'&&adminLoaded){loadPlayers();checkNames()}render();refresh().catch(()=>{})}
+  if(v==='home')loadFeed();if(v==='market')loadMarket();if(v==='trades'){loadTrades();loadTradePlayers()}if(v==='leaderboard')loadLB();if(v==='clans'){if(prevV!=='clans')CLV='board';loadClans()}if(v==='admin'&&adminLoaded){loadPlayers();checkNames()}render();refresh().catch(()=>{})}
 addEventListener('hashchange',route);
 setInterval(()=>{if(!S)return;if(nextAt&&Date.now()>=nextAt){nextAt=null;refresh().catch(()=>{})}if(cur==='home'){renderHome();if(Date.now()-feedAt>30000)loadFeed()}},1000);
 setInterval(()=>{if(S&&cur==='market')loadMarket();if(S&&cur==='trades')loadTrades()},15000);

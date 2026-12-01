@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<meta name="dg-version" content="df0950450ec2">
+<meta name="dg-version" content="1684eb665e49">
 <title>Demon Gacha</title>
 <style>
 @font-face{font-family:"Lilita One";src:url(fonts/lilita-one-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -77,6 +77,7 @@ nav a.on,nav a:hover{background:var(--panel2);color:var(--ink)}
 .btn.ghostish{background:transparent;border:2px solid var(--hot);color:#fff}
 .oasum{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;margin:0 0 12px}.oasum span{background:#ffffff12;border:1px solid #ffffff22;border-radius:999px;padding:5px 11px;font-weight:700;font-size:14px}
 .oamore{text-align:center;color:var(--mute);margin:-4px 0 12px}
+.clbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.clbar h1{margin:0}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
 .note{color:var(--mute);font-size:14px;margin:8px 0 0}
@@ -549,7 +550,7 @@ html{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-t
 
 <section id="v-clans" class="view" hidden>
   <div class="band"><div class="wrap">
-    <h1>Clans</h1>
+    <div class="clbar"><h1>Clans</h1><button class="btn lime" data-act="clView" id="clSwitch" hidden>My clan</button></div>
     <p class="note" id="clNote">Loading clans…</p>
     <div class="panel" id="clMine" hidden>
       <div id="clHead"></div>
@@ -565,8 +566,8 @@ html{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-t
       <p class="note">Costs 500 shards. Pick a name and a short tag (1–5 characters) that shows next to every member's name. Symbols and emoji are fine: ★ ☠ ♦ # $ 🔥. Or ask to join one below; the leader has to accept you.</p>
       <div class="row"><input id="clName" maxlength="24" placeholder="Clan name" style="flex:2;min-width:160px"><input id="clTag" maxlength="5" placeholder="TAG" style="flex:1;min-width:80px;text-transform:uppercase"><button class="btn lime" data-act="clMake">Make clan · 500</button></div>
       <p class="note" id="clMsg" aria-live="polite"></p></div>
-    <h2 style="margin-top:22px">Clan leaderboard</h2>
-    <table class="stack cltable"><thead><tr><th class="n">#</th><th>Clan</th><th class="n">Members</th><th class="n">Points</th><th class="n">Demons</th><th class="n">Holos</th><th></th></tr></thead><tbody id="clTable"></tbody></table>
+    <div id="clBoard"><h2 style="margin-top:6px">Clan leaderboard</h2>
+    <table class="stack cltable"><thead><tr><th class="n">#</th><th>Clan</th><th class="n">Members</th><th class="n">Points</th><th class="n">Demons</th><th class="n">Holos</th><th></th></tr></thead><tbody id="clTable"></tbody></table></div>
   </div></div>
 </section>
 
@@ -701,8 +702,8 @@ html{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-t
 <div id="toasts" aria-live="polite"></div>
 
 
-<script src="config.js?v=df0950450ec2"></script>
-<script src="vendor/supabase.js?v=df0950450ec2"></script>
-<script src="game.js?v=df0950450ec2"></script>
+<script src="config.js?v=1684eb665e49"></script>
+<script src="vendor/supabase.js?v=1684eb665e49"></script>
+<script src="game.js?v=1684eb665e49"></script>
 </body>
 </html>
