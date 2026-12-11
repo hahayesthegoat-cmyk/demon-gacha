@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<meta name="dg-version" content="16582e4d304c">
+<meta name="dg-version" content="5b6dc48aad1d">
 <title>Demon Gacha</title>
 <style>
 @font-face{font-family:"Lilita One";src:url(fonts/lilita-one-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -78,6 +78,10 @@ nav a.on,nav a:hover{background:var(--panel2);color:var(--ink)}
 .oasum{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;margin:0 0 12px}.oasum span{background:#ffffff12;border:1px solid #ffffff22;border-radius:999px;padding:5px 11px;font-weight:700;font-size:14px}
 .oamore{text-align:center;color:var(--mute);margin:-4px 0 12px}
 .clbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.clbar h1{margin:0}
+html.ptr-on,html.ptr-on body{overscroll-behavior-y:contain}
+#ptr{position:fixed;top:0;left:50%;z-index:900;transform:translate(-50%,-56px);opacity:0;display:flex;align-items:center;gap:8px;padding:9px 16px 9px 12px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);box-shadow:0 8px 24px #0008;font-weight:700;font-size:14px;pointer-events:none;transition:transform .25s,opacity .25s}
+#ptr.drag{transition:none}#ptr .ptr-i{font-size:20px;line-height:1;display:inline-block;color:var(--mute)}#ptr.go .ptr-i{color:var(--lime)}
+#ptr.spin .ptr-i{animation:ptrspin .7s linear infinite;color:var(--lime)}@keyframes ptrspin{to{transform:rotate(360deg)}}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
 .note{color:var(--mute);font-size:14px;margin:8px 0 0}
@@ -702,8 +706,8 @@ html{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-t
 <div id="toasts" aria-live="polite"></div>
 
 
-<script src="config.js?v=16582e4d304c"></script>
-<script src="vendor/supabase.js?v=16582e4d304c"></script>
-<script src="game.js?v=16582e4d304c"></script>
+<script src="config.js?v=5b6dc48aad1d"></script>
+<script src="vendor/supabase.js?v=5b6dc48aad1d"></script>
+<script src="game.js?v=5b6dc48aad1d"></script>
 </body>
 </html>

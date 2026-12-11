@@ -666,4 +666,18 @@ $('#setupForm').addEventListener('submit',e=>{e.preventDefault();const url=$('#s
   SB=supabase.createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'dg-auth'}});
   try{const {data}=await SB.auth.getSession();if(!data.session){gate('login');return}await enterGame()}
   catch(e){const m=errText(e);gate('login');if(!/Not signed in/i.test(m))$('#loginMsg').textContent=m}})();
+/* pull to refresh on phones (the Android app and the iPhone home-screen app have no refresh button) */
+(()=>{if(!matchMedia('(pointer:coarse)').matches)return;document.documentElement.classList.add('ptr-on');
+  const ind=document.createElement('div');ind.id='ptr';ind.innerHTML='<span class="ptr-i">↻</span><span class="ptr-t">Pull to refresh</span>';document.body.appendChild(ind);
+  const MAX=130,GO=80;let y0=null,dy=0,going=false;
+  const blocked=t=>[...document.querySelectorAll('.ov,.insp,#rev')].some(o=>!o.hidden&&o.offsetParent!==null)||t.closest('canvas,input,select,textarea,.hrow,.stage,[data-noptr]');
+  const set=d=>{dy=d;const k=Math.min(1,d/GO);ind.style.transform=`translate(-50%,${Math.min(d,MAX)-56}px)`;ind.style.opacity=k;ind.querySelector('.ptr-i').style.transform=`rotate(${d*2.2}deg)`;
+    ind.classList.toggle('go',d>=GO);ind.querySelector('.ptr-t').textContent=d>=GO?'Let go to refresh':'Pull to refresh'};
+  addEventListener('touchstart',e=>{if(going||e.touches.length!==1||scrollY>0||blocked(e.target)){y0=null;return}y0=e.touches[0].clientY;dy=0},{passive:true});
+  addEventListener('touchmove',e=>{if(y0===null||going)return;const d=(e.touches[0].clientY-y0)*0.55;if(d<=0||scrollY>0){if(dy)set(0);ind.style.opacity=0;return}
+    ind.classList.add('drag');set(d);if(e.cancelable)e.preventDefault()},{passive:false});
+  const end=()=>{if(y0===null||going)return;y0=null;ind.classList.remove('drag');
+    if(dy>=GO){going=true;ind.classList.add('spin');ind.querySelector('.ptr-t').textContent='Refreshing…';ind.style.transform='translate(-50%,24px)';ind.style.opacity=1;setTimeout(()=>location.reload(),250)}
+    else{ind.style.transform='translate(-50%,-56px)';ind.style.opacity=0;dy=0}};
+  addEventListener('touchend',end);addEventListener('touchcancel',end)})();
 }
